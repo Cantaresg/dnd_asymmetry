@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Authoring UI Clickable Mockup</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { font-size: 135%; }
+    :root {
+      --bg: #0a0908;
+      --surface: #13110d;
+      --surface2: #1a1712;
+      --border: #2a2018;
+      --border2: #3a2e1e;
+      --text: #e8dcc8;
+      --muted: #8a7055;
+      --gold: #c9a55a;
+      --green: #5aba50;
+      --red: #c05050;
+      --amber: #c08030;
+      --teal: #5a9f9f;
+      --purple: #9f6a9f;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #0d0b08;
+    }
+    .logo {
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-size: 16.2px;
+    }
+    .sep { color: #4a3c2c; }
+    .campaign-input {
+      border: 1px solid var(--border2);
+      background: #0d0b08;
+      color: var(--text);
+      padding: 4px 8px;
+      width: 220px;
+    }
+    .spacer { flex: 1; }
+    .badge {
+      border: 1px solid #4a3010;
+      color: var(--amber);
+      background: #2a1a08;
+      font-size: 16.2px;
+      padding: 3px 8px;
+      border-radius: 2px;
+    }
+    .btn {
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      background: linear-gradient(135deg, #3a2a10, #5a3e18);
+      padding: 6px 10px;
+      border-radius: 2px;
+      cursor: pointer;
+      font-size: 16.2px;
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #0d0b08;
+      flex-wrap: wrap;
+    }
+    .nav-btn {
+      border: 1px solid var(--border2);
+      color: var(--muted);
+      background: var(--surface);
+      padding: 6px 10px;
+      border-radius: 2px;
+      cursor: pointer;
+      font-size: 16.2px;
+    }
+    .nav-btn.active {
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+    .screen {
+      display: none;
+      padding: 16px;
+      min-height: 0;
+      flex: 1;
+      overflow: auto;
+    }
+    .screen.active { display: block; }
+    .panel {
+      border: 1px solid var(--border2);
+      background: var(--surface);
+      border-radius: 2px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .title {
+      color: var(--gold);
+      margin: 0 0 4px 0;
+      font-size: 27px;
+    }
+    .sub {
+      margin: 0 0 12px 0;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .manager-card {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      background: var(--surface2);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .manager-card .meta { color: var(--muted); font-size: 17.55px; }
+    .row { display: flex; gap: 10px; margin-bottom: 10px; }
+    .row.wrap { flex-wrap: wrap; }
+    .field { flex: 1; min-width: 220px; }
+    .field label {
+      display: block;
+      font-size: 14.85px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      border: 1px solid var(--border2);
+      background: #0d0b08;
+      color: var(--text);
+      padding: 7px 8px;
+      border-radius: 2px;
+    }
+    .field textarea { min-height: 72px; resize: vertical; }
+    .layout {
+      display: grid;
+      grid-template-columns: 270px 1fr 300px;
+      gap: 12px;
+      min-height: calc(100vh - 150px);
+    }
+    .sidebar {
+      border: 1px solid var(--border);
+      background: #0d0b08;
+      padding: 10px;
+    }
+    .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 6px;
+      font-size: 14.85px;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+    .tab.active {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+    .tree-item, .elem-item {
+      padding: 6px;
+      border-radius: 2px;
+      margin-bottom: 4px;
+    }
+    .tree-item { background: var(--surface); }
+    .elem-item { background: #17140f; margin-left: 14px; color: var(--muted); border-left: 2px solid transparent; }
+    .elem-vital { border-left-color: var(--green); }
+    .elem-trap { border-left-color: var(--red); }
+    .editor {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 10px;
+    }
+    .preview {
+      border: 1px solid var(--border);
+      background: #0d0b08;
+      padding: 10px;
+    }
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--border2);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .mode-switch button {
+      border: none;
+      background: #1a1510;
+      color: var(--muted);
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .mode-switch button.active {
+      background: #2a2010;
+      color: var(--gold);
+    }
+    .chip {
+      display: inline-block;
+      padding: 3px 7px;
+      border: 1px solid #2a3a2a;
+      background: #1a2a1a;
+      color: #7aba70;
+      margin-right: 4px;
+      border-radius: 2px;
+      font-size: 16.2px;
+    }
+    .tier {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-left: 3px solid var(--gold);
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+    .validation-item {
+      border: 1px solid #4a1818;
+      background: #2a0d0d;
+      color: #e3aaaa;
+      padding: 8px;
+      margin-bottom: 8px;
+      font-size: 17.55px;
+    }
+    .validation-item.warn {
+      border-color: #4a3a1a;
+      background: #2a1a0a;
+      color: #e0c48d;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="logo">⚗ Asymmetric RPG Engine</div>
+    <div class="sep">|</div>
+    <div style="font-size:16.2px;color:var(--muted)">← DM Hub</div>
+    <div class="sep">|</div>
+    <input class="campaign-input" value="Dreaming Gate" />
+    <div style="width:8px;height:8px;border-radius:999px;background:var(--amber)" title="Unsaved"></div>
+    <div class="spacer"></div>
+    <div class="badge">2 warnings</div>
+    <button class="btn" id="saveBtnTop">Save Campaign</button>
+  </div>
+
+  <div class="controls">
+    <button class="nav-btn active" data-screen="manager">1) Campaign Manager</button>
+    <button class="nav-btn" data-screen="scene">2) Scene Editor</button>
+    <button class="nav-btn" data-screen="element-basic">3) Element Basic</button>
+    <button class="nav-btn" data-screen="element-advanced">4) Element Advanced + Validation</button>
+  </div>
+
+  <section class="screen active" id="manager">
+    <h1 class="title">Campaign Manager</h1>
+    <p class="sub">Create and manage your campaigns. Open one to start authoring.</p>
+
+    <div class="manager-card">
+      <div style="flex:1">
+        <div style="font-weight:700">Dreaming Gate</div>
+        <div class="meta">5 scenes · dreaming_gate · saved Apr 15</div>
+      </div>
+      <button class="btn">Open</button>
+      <button class="btn" style="border-color:#7a3030;color:#ba7070;background:#2a0d0d">Delete</button>
+    </div>
+
+    <div class="manager-card">
+      <div style="flex:1">
+        <div style="font-weight:700">Hollow Crown</div>
+        <div class="meta">2 scenes · hollow_crown · saved Apr 12</div>
+      </div>
+      <button class="btn">Open</button>
+      <button class="btn" style="border-color:#7a3030;color:#ba7070;background:#2a0d0d">Delete</button>
+    </div>
+
+    <div class="panel">
+      <strong>+ New Campaign</strong>
+      <div class="row" style="margin-top:10px">
+        <div class="field">
+          <label>Campaign Name</label>
+          <input value="The Gilded Vault" />
+        </div>
+        <div class="field">
+          <label>Slug</label>
+          <input value="the_gilded_vault" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Description</label>
+        <textarea>A heist mystery with misleading relic lore and split-party clues.</textarea>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn">Create Campaign</button>
+        <button class="btn" style="border-color:var(--border2);color:var(--muted);background:#1a1712">Cancel</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="scene">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="tabs">
+          <div class="tab active">Scenes</div>
+          <div class="tab">Characters</div>
+          <div class="tab">Domains</div>
+        </div>
+        <div style="font-size:14.85px;color:var(--muted);margin-bottom:6px">ACT I</div>
+        <div class="tree-item">▾ Entry Hall</div>
+        <div class="elem-item elem-vital">VITAL · altar_clue</div>
+        <div class="elem-item elem-trap">TRAP · false_iconography</div>
+        <div class="elem-item">+ Add element</div>
+        <div style="font-size:14.85px;color:var(--muted);margin:10px 0 6px">ACT II</div>
+        <div class="tree-item">▸ Crypt Gate</div>
+        <button class="btn" style="margin-top:8px;width:100%">+ Add Scene</button>
+      </aside>
+
+      <main class="editor">
+        <h2 class="title" style="font-size:24.3px">Scene Editor</h2>
+        <p class="sub">Entry Hall</p>
+
+        <div class="row">
+          <div class="field">
+            <label>Scene ID</label>
+            <input value="entry_hall_0" />
+          </div>
+          <div class="field">
+            <label>Title</label>
+            <input value="Entry Hall" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Description (DM-facing)</label>
+          <textarea>An abandoned chapel chamber where carvings hint at contradictory histories.</textarea>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Act</label>
+            <select><option>Act I</option><option>Act II</option></select>
+          </div>
+          <div class="field">
+            <label>Total Beats</label>
+            <input type="number" value="3" />
+          </div>
+        </div>
+
+        <div class="panel">
+          <strong>Elements in this Scene</strong>
+          <div class="manager-card" style="margin-top:8px">
+            <span class="chip">VITAL</span>
+            <div style="flex:1">altar_clue</div>
+            <div class="meta">PASSIVE · Beat 1</div>
+          </div>
+          <div class="manager-card">
+            <span class="chip" style="background:#2a0d0d;border-color:#4a1818;color:#d38b8b">TRAP</span>
+            <div style="flex:1">false_iconography</div>
+            <div class="meta">ACTIVE · Beat 2</div>
+          </div>
+          <button class="btn" style="margin-top:6px">+ Add Element</button>
+        </div>
+      </main>
+
+      <aside class="preview">
+        <h3 style="margin-top:0;color:var(--gold)">Quick Notes</h3>
+        <p style="color:var(--muted);font-size:18.9px">Scene-level structure first. Keep element details light until narrative flow is stable.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="screen" id="element-basic">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="tabs">
+          <div class="tab active">Scenes</div>
+          <div class="tab">Characters</div>
+          <div class="tab">Domains</div>
+        </div>
+        <div class="tree-item">▾ Entry Hall</div>
+        <div class="elem-item elem-vital">VITAL · altar_clue</div>
+        <div class="elem-item elem-trap">TRAP · false_iconography</div>
+      </aside>
+
+      <main class="editor">
+        <h2 class="title" style="font-size:24.3px">Element Editor</h2>
+        <p class="sub">altar_clue · VITAL</p>
+
+        <div class="mode-switch">
+          <button class="active" id="basicModeBtn">Basic</button>
+          <button id="advancedModeBtn">Advanced</button>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label>Element ID</label>
+            <input value="altar_clue" />
+          </div>
+          <div class="field">
+            <label>Element Role</label>
+            <select><option>VITAL</option><option>OPTIONAL</option><option>TRAP</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>How it activates</label>
+            <select><option>PASSIVE</option><option>ACTIVE</option><option>REACTIVE</option></select>
+          </div>
+        </div>
+        <div class="panel">
+          <label style="display:block;font-size:14.85px;color:var(--muted);margin-bottom:6px;text-transform:uppercase">Domain Tags</label>
+          <span class="chip">religion</span>
+          <span class="chip">history</span>
+          <span class="chip">stonework</span>
+        </div>
+
+        <div class="tier">
+          <strong>Tier 1</strong>
+          <textarea style="width:100%;margin-top:6px;background:#0d0b08;color:var(--text);border:1px solid var(--border2)">The altar looks old and ceremonial.</textarea>
+        </div>
+        <div class="tier">
+          <strong>Tier 2</strong>
+          <textarea style="width:100%;margin-top:6px;background:#0d0b08;color:var(--text);border:1px solid var(--border2)">You notice tool marks suggesting the carvings were altered.</textarea>
+        </div>
+        <div class="tier">
+          <strong>Tier 3</strong>
+          <textarea style="width:100%;margin-top:6px;background:#0d0b08;color:var(--text);border:1px solid var(--border2)">The iconography is a forgery hiding a second doctrine.</textarea>
+        </div>
+      </main>
+
+      <aside class="preview">
+        <h3 style="margin-top:0;color:var(--teal)">Player Perception Preview</h3>
+        <p><strong>Low:</strong> "The altar looks old and ceremonial."</p>
+        <p><strong>Medium:</strong> "Tool marks suggest alteration."</p>
+        <p><strong>High:</strong> "Forgery conceals the true doctrine."</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="screen" id="element-advanced">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="tabs">
+          <div class="tab active">Scenes</div>
+          <div class="tab">Characters</div>
+          <div class="tab">Domains</div>
+        </div>
+        <div class="tree-item">▾ Entry Hall</div>
+        <div class="elem-item elem-trap">TRAP · false_iconography</div>
+      </aside>
+
+      <main class="editor">
+        <h2 class="title" style="font-size:24.3px">Element Editor</h2>
+        <p class="sub">false_iconography · TRAP</p>
+
+        <div class="mode-switch">
+          <button id="basicModeBtn2">Basic</button>
+          <button class="active" id="advancedModeBtn2">Advanced</button>
+        </div>
+
+        <div class="panel">
+          <strong>Perception Cutoffs</strong>
+          <div class="row wrap" style="margin-top:8px">
+            <div class="field"><label>Invisible</label><input type="number" value="0" /></div>
+            <div class="field"><label>Tier 1</label><input type="number" value="10" /></div>
+            <div class="field"><label>Tier 2</label><input type="number" value="14" /></div>
+            <div class="field"><label>Tier 3</label><input type="number" value="18" /></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <strong>Unlock Paths</strong>
+          <div class="panel" style="margin-top:8px;background:#191510">
+            <div><strong>Path A</strong> - Scholarly decode</div>
+            <div class="row">
+              <div class="field"><label>Roll Ability</label><input value="investigation" /></div>
+              <div class="field"><label>DC</label><input value="15" /></div>
+              <div class="field"><label>Proficiency</label><input value="religion" /></div>
+            </div>
+          </div>
+          <div class="panel" style="background:#191510">
+            <div><strong>Path B</strong> - Physical inspection</div>
+            <div class="row">
+              <div class="field"><label>Roll Ability</label><input value="perception" /></div>
+              <div class="field"><label>DC</label><input value="13" /></div>
+              <div class="field"><label>Proficiency</label><input value="" /></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="border-color:#4a1818;background:#1a0d0d">
+          <strong style="color:#d38b8b">False Tier (Trap)</strong>
+          <div class="row" style="margin-top:8px">
+            <div class="field"><label>Min Score</label><input value="8" /></div>
+            <div class="field"><label>Max Score</label><input value="14" /></div>
+          </div>
+          <div class="field">
+            <label>False Text</label>
+            <textarea>The carvings indicate a benevolent warding rite.</textarea>
+          </div>
+        </div>
+      </main>
+
+      <aside class="preview">
+        <h3 style="margin-top:0;color:var(--purple)">Validation Report</h3>
+        <div class="validation-item">Error: `entry_hall/false_iconography` requires at least 2 unlock paths on VITAL role.</div>
+        <div class="validation-item warn">Warning: Tier 3 text is empty for `altar_clue`.</div>
+        <div class="validation-item warn">Warning: `crypt_gate` has no VITAL elements.</div>
+        <button class="btn" id="fixBtn">Jump To First Issue</button>
+      </aside>
+    </div>
+  </section>
+
+  <script>
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const screens = document.querySelectorAll(".screen");
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.screen;
+        navButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        screens.forEach((s) => s.classList.toggle("active", s.id === target));
+      });
+    });
+
+    document.getElementById("advancedModeBtn").addEventListener("click", () => {
+      document.querySelector('[data-screen="element-advanced"]').click();
+    });
+    document.getElementById("basicModeBtn2").addEventListener("click", () => {
+      document.querySelector('[data-screen="element-basic"]').click();
+    });
+
+    document.getElementById("fixBtn").addEventListener("click", () => {
+      alert("Prototype action: would focus the first invalid field.");
+    });
+    document.getElementById("saveBtnTop").addEventListener("click", () => {
+      alert("Prototype action: campaign saved.");
+    });
+  </script>
+</body>
+</html>

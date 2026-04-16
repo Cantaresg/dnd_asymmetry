@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Join Session</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 135%; }
+
+  body {
+    background: #0d0b08;
+    color: #e8dcc8;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .sigil { font-size: 2rem; margin-bottom: 0.75rem; filter: drop-shadow(0 0 8px #a07840); }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.5rem;
+    color: #c9a55a;
+    margin-bottom: 0.25rem;
+    letter-spacing: 0.1em;
+  }
+
+  .subtitle { font-style: italic; color: #5a4e3a; margin-bottom: 2rem; font-size: 0.95rem; }
+
+  .card {
+    background: #15120e;
+    border: 1px solid #3a2e1e;
+    border-radius: 4px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: #5a4e3a;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #2a2018;
+    padding-bottom: 0.4rem;
+  }
+
+  .field { margin-bottom: 1.1rem; }
+
+  label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: #6a5a40;
+    display: block;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    background: #0d0b08;
+    border: 1px solid #3a2e1e;
+    border-radius: 3px;
+    color: #e8dcc8;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    padding: 0.6rem 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus { border-color: #c9a55a; }
+  input::placeholder, select::placeholder { color: #3a2e1e; }
+
+  select option { background: #15120e; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+  /* Skills grid */
+  .skills-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .skill-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .skill-row label {
+    flex: 1;
+    margin-bottom: 0;
+    font-size: 0.7rem;
+  }
+
+  .skill-row input {
+    width: 64px;
+    text-align: center;
+    font-size: 1rem;
+    padding: 0.4rem 0.5rem;
+  }
+
+  /* Color swatches */
+  .color-row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .swatch {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.15s;
+  }
+
+  .swatch.selected { border-color: #c9a55a; }
+
+  /* Icon row */
+  .icon-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .icon-btn {
+    background: #0d0b08;
+    border: 1px solid #3a2e1e;
+    border-radius: 3px;
+    padding: 0.3rem 0.5rem;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: border-color 0.15s;
+  }
+  .icon-btn.selected { border-color: #c9a55a; background: #1a1810; }
+
+  button[type="submit"] {
+    margin-top: 1.5rem;
+    width: 100%;
+    background: linear-gradient(135deg, #3a2a10, #5a3e18);
+    border: 1px solid #c9a55a;
+    border-radius: 3px;
+    color: #c9a55a;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.15em;
+    padding: 0.85rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+
+  button[type="submit"]:hover { box-shadow: 0 0 16px #c9a55a44; }
+  button[type="submit"]:disabled { opacity: 0.4; cursor: default; }
+
+  .error { color: #c05050; font-size: 0.9rem; margin-top: 0.75rem; font-style: italic; }
+  .spacer { height: 1.5rem; }
+</style>
+</head>
+<body>
+
+<div class="sigil">🎲</div>
+<h1>Enter the Session</h1>
+<p class="subtitle">Tell the engine who you are</p>
+
+<div class="card">
+  <p class="section-title">Identity</p>
+
+  <div class="row">
+    <div class="field">
+      <label for="player-name">Your Name</label>
+      <input type="text" id="player-name" placeholder="e.g. Sara" maxlength="40">
+    </div>
+    <div class="field">
+      <label for="char-name">Character Name</label>
+      <input type="text" id="char-name" placeholder="e.g. Mira Ashveil" maxlength="60">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Colour</label>
+    <div class="color-row" id="color-row">
+      <div class="swatch selected" style="background:#8b7355" data-color="#8b7355"></div>
+      <div class="swatch" style="background:#6a8f6a" data-color="#6a8f6a"></div>
+      <div class="swatch" style="background:#6a7a9f" data-color="#6a7a9f"></div>
+      <div class="swatch" style="background:#9f6a6a" data-color="#9f6a6a"></div>
+      <div class="swatch" style="background:#9f9f5a" data-color="#9f9f5a"></div>
+      <div class="swatch" style="background:#7a5a9f" data-color="#7a5a9f"></div>
+      <div class="swatch" style="background:#5a9f9f" data-color="#5a9f9f"></div>
+      <div class="swatch" style="background:#c07840" data-color="#c07840"></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Icon</label>
+    <div class="icon-row" id="icon-row">
+      <button type="button" class="icon-btn selected" data-icon="⚔️">⚔️</button>
+      <button type="button" class="icon-btn" data-icon="🗡️">🗡️</button>
+      <button type="button" class="icon-btn" data-icon="🧙">🧙</button>
+      <button type="button" class="icon-btn" data-icon="🏹">🏹</button>
+      <button type="button" class="icon-btn" data-icon="🛡️">🛡️</button>
+      <button type="button" class="icon-btn" data-icon="🐉">🐉</button>
+      <button type="button" class="icon-btn" data-icon="🌿">🌿</button>
+      <button type="button" class="icon-btn" data-icon="💀">💀</button>
+      <button type="button" class="icon-btn" data-icon="🌙">🌙</button>
+      <button type="button" class="icon-btn" data-icon="🔮">🔮</button>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <p class="section-title">Ability Scores</p>
+
+  <div class="skills-grid">
+    <div class="skill-row"><label>Strength</label><input type="number" id="str" value="10" min="1" max="30"></div>
+    <div class="skill-row"><label>Dexterity</label><input type="number" id="dex" value="10" min="1" max="30"></div>
+    <div class="skill-row"><label>Constitution</label><input type="number" id="con" value="10" min="1" max="30"></div>
+    <div class="skill-row"><label>Intelligence</label><input type="number" id="int" value="10" min="1" max="30"></div>
+    <div class="skill-row"><label>Wisdom</label><input type="number" id="wis" value="10" min="1" max="30"></div>
+    <div class="skill-row"><label>Charisma</label><input type="number" id="cha" value="10" min="1" max="30"></div>
+  </div>
+
+  <div class="spacer"></div>
+  <p class="section-title">Skill Modifiers</p>
+  <p style="font-style:italic; color:#4a3e2e; font-size:0.85rem; margin-bottom:0.75rem;">
+    Enter your total modifier (e.g. +9 = type 9). Leave 0 if not proficient.
+  </p>
+
+  <div class="skills-grid">
+    <div class="skill-row"><label>Arcana</label><input type="number" id="sk-arcana" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Investigation</label><input type="number" id="sk-investigation" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Perception</label><input type="number" id="sk-perception" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Insight</label><input type="number" id="sk-insight" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Nature</label><input type="number" id="sk-nature" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>History</label><input type="number" id="sk-history" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Medicine</label><input type="number" id="sk-medicine" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Religion</label><input type="number" id="sk-religion" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Stealth</label><input type="number" id="sk-stealth" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Animal Handling</label><input type="number" id="sk-animal_handling" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Athletics</label><input type="number" id="sk-athletics" value="0" min="-5" max="20"></div>
+    <div class="skill-row"><label>Survival</label><input type="number" id="sk-survival" value="0" min="-5" max="20"></div>
+  </div>
+
+  <div class="spacer"></div>
+  <p class="section-title">Senses & Proficiencies</p>
+
+  <div class="field">
+    <label>Darkvision (feet, 0 = none)</label>
+    <input type="number" id="darkvision" value="0" min="0" max="300">
+  </div>
+
+  <div class="field">
+    <label>Proficiencies (comma-separated)</label>
+    <input type="text" id="proficiencies" placeholder="e.g. stonecutting, thieves_tools, dwarf">
+  </div>
+
+  <div class="field">
+    <label>Languages (comma-separated)</label>
+    <input type="text" id="languages" placeholder="e.g. Common, Elvish, Dwarvish">
+  </div>
+
+  <div id="error-msg" class="error" style="display:none"></div>
+  <button type="submit" id="join-btn" onclick="submitCharacter()">Enter the Session</button>
+</div>
+
+<script>
+const sessionId = window.location.pathname.split('/')[2];
+let selectedColor = '#8b7355';
+let selectedIcon = '⚔️';
+let playerId = null;
+
+// Color picker
+document.getElementById('color-row').addEventListener('click', e => {
+  const sw = e.target.closest('.swatch');
+  if (!sw) return;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+  sw.classList.add('selected');
+  selectedColor = sw.dataset.color;
+});
+
+// Icon picker
+document.getElementById('icon-row').addEventListener('click', e => {
+  const btn = e.target.closest('.icon-btn');
+  if (!btn) return;
+  document.querySelectorAll('.icon-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedIcon = btn.dataset.icon;
+});
+
+// Connect WebSocket first to get player_id
+const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+const ws = new WebSocket(`${proto}://${location.host}/ws/player/${sessionId}`);
+
+ws.onmessage = e => {
+  const msg = JSON.parse(e.data);
+  if (msg.type === 'connected') {
+    playerId = msg.player_id;
+  }
+};
+
+ws.onclose = () => { /* quiet */ };
+
+async function submitCharacter() {
+  const playerName = document.getElementById('player-name').value.trim();
+  const charName = document.getElementById('char-name').value.trim();
+
+  if (!playerName || !charName) {
+    showError('Enter both your name and your character name.');
+    return;
+  }
+
+  if (!playerId) {
+    showError('Still connecting to the session — try again in a moment.');
+    return;
+  }
+
+  const skills = {};
+  document.querySelectorAll('[id^="sk-"]').forEach(el => {
+    const key = el.id.replace('sk-', '');
+    const val = parseInt(el.value, 10);
+    if (val !== 0) skills[key] = val;
+  });
+
+  const body = {
+    player_name: playerName,
+    character_name: charName,
+    color: selectedColor,
+    icon: selectedIcon,
+    skills,
+    attributes: {
+      strength: parseInt(document.getElementById('str').value, 10),
+      dexterity: parseInt(document.getElementById('dex').value, 10),
+      constitution: parseInt(document.getElementById('con').value, 10),
+      intelligence: parseInt(document.getElementById('int').value, 10),
+      wisdom: parseInt(document.getElementById('wis').value, 10),
+      charisma: parseInt(document.getElementById('cha').value, 10),
+    },
+    proficiencies: document.getElementById('proficiencies').value
+      .split(',').map(s => s.trim()).filter(Boolean),
+    languages: document.getElementById('languages').value
+      .split(',').map(s => s.trim()).filter(Boolean),
+    darkvision: parseInt(document.getElementById('darkvision').value, 10) || 0,
+  };
+
+  const btn = document.getElementById('join-btn');
+  btn.disabled = true;
+  btn.textContent = 'Entering…';
+
+  try {
+    const res = await fetch(`/api/session/${sessionId}/character/${playerId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) throw new Error(`Server error ${res.status}`);
+
+    // Redirect to player view
+    window.location.href = `/play/${sessionId}?pid=${playerId}`;
+  } catch (e) {
+    showError(e.message);
+    btn.disabled = false;
+    btn.textContent = 'Enter the Session';
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>

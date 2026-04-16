@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campaign Author — Asymmetric RPG Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 135%; }
+
+:root {
+  --bg:       #0a0908;
+  --surface:  #13110d;
+  --surface2: #1a1712;
+  --border:   #2a2018;
+  --border2:  #3a2e1e;
+  --text:     #e8dcc8;
+  --muted:    #5a4e3a;
+  --muted2:   #8a7055;
+  --gold:     #c9a55a;
+  --gold2:    #8a6a30;
+  --green:    #5aba50;
+  --red:      #c05050;
+  --amber:    #c08030;
+  --teal:     #5a9f9f;
+  --purple:   #9f6a9f;
+  --vital-c:  #5aba50;
+  --trap-c:   #c05050;
+  --opt-c:    #c9a55a;
+  --react-c:  #9f6a9f;
+  --easter-c: #7a5a9f;
+  --bread-c:  #5a9f9f;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── TOP BAR ── */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .55rem 1.25rem;
+  background: #0d0b08;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.logo { font-family:'Cinzel',serif; font-size:.7rem; letter-spacing:.15em; color:var(--gold); text-transform:uppercase; white-space:nowrap; }
+.back-lnk { font-family:'Cinzel',serif; font-size:.65rem; letter-spacing:.1em; color:var(--muted2); text-decoration:none; text-transform:uppercase; }
+.back-lnk:hover { color:var(--gold); }
+#campaign-title-input {
+  background:transparent; border:none; border-bottom:1px solid transparent;
+  color:var(--text); font-family:'Cinzel',serif; font-size:.9rem; letter-spacing:.06em;
+  outline:none; padding:.15rem .3rem; transition:border-color .2s; min-width:180px;
+}
+#campaign-title-input:focus { border-bottom-color:var(--gold); }
+.unsaved-dot { width:7px;height:7px;border-radius:50%;background:var(--amber);flex-shrink:0;display:none; }
+.unsaved-dot.show { display:block; }
+.spacer { flex:1; }
+.val-badge { font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.1em;padding:.2rem .55rem;border-radius:2px;cursor:pointer;white-space:nowrap; }
+.val-badge.ok { background:#0d2010;color:var(--green);border:1px solid #1a3a18; }
+.val-badge.has-errors { background:#2a1010;color:var(--red);border:1px solid #4a2020; }
+.val-badge.has-warnings { background:#2a1a08;color:var(--amber);border:1px solid #4a3010; }
+.btn { font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .9rem;border-radius:2px;cursor:pointer;transition:box-shadow .2s,background .15s; }
+.btn-gold { background:linear-gradient(135deg,#3a2a10,#5a3e18);border:1px solid var(--gold);color:var(--gold); }
+.btn-gold:hover { box-shadow:0 0 12px #c9a55a44; }
+.btn-gold.saved { border-color:var(--green);color:var(--green);background:linear-gradient(135deg,#0d2010,#1a3a18); }
+.btn-ghost { background:none;border:1px solid var(--border2);color:var(--muted2); }
+.btn-ghost:hover { color:var(--text);border-color:var(--muted2); }
+
+/* ── MANAGER ── */
+#screen-manager {
+  flex:1; overflow-y:auto; padding:2.5rem 1.5rem;
+  display:flex; flex-direction:column; align-items:center;
+}
+.manager-inner { width:100%; max-width:640px; }
+.manager-title { font-family:'Cinzel',serif;font-size:1.1rem;color:var(--gold);letter-spacing:.08em;margin-bottom:.3rem; }
+.manager-sub { font-size:.85rem;color:var(--muted);font-style:italic;margin-bottom:2rem; }
+
+/* ── CAMPAIGN CARDS ── */
+.campaign-card {
+  background:var(--surface);border:1px solid var(--border2);border-left:3px solid var(--gold2);
+  border-radius:3px;padding:.9rem 1rem;margin-bottom:.65rem;display:flex;align-items:center;gap:.75rem;
+  transition:border-color .15s;
+}
+.campaign-card:hover { border-color:var(--gold2); }
+.campaign-card-info { flex:1; }
+.campaign-card-name { font-family:'Cinzel',serif;font-size:.85rem;color:var(--gold);letter-spacing:.05em; }
+.campaign-card-meta { font-size:.75rem;color:var(--muted);font-style:italic;margin-top:.15rem; }
+.campaign-card-btns { display:flex;gap:.4rem; }
+.card-btn { font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:.28rem .65rem;border-radius:2px;cursor:pointer; }
+.card-btn.open { background:#1a2a10;border:1px solid #4a7a28;color:#7aba70; }
+.card-btn.open:hover { color:var(--green);border-color:var(--green); }
+.card-btn.del  { background:#2a0d0d;border:1px solid #5a1818;color:var(--red); }
+.card-btn.del:hover { box-shadow:0 0 8px #c0505030; }
+
+/* New campaign form */
+.new-form-toggle {
+  background:var(--surface);border:1px dashed var(--border2);border-radius:3px;
+  padding:.7rem 1rem;cursor:pointer;color:var(--muted2);font-family:'Cinzel',serif;
+  font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;text-align:center;
+  margin-bottom:.65rem;width:100%;transition:color .15s,border-color .15s;
+}
+.new-form-toggle:hover { color:var(--gold);border-color:var(--gold2); }
+
+.new-campaign-form { background:var(--surface);border:1px solid var(--border2);border-radius:3px;padding:1.25rem;margin-bottom:1rem;display:none; }
+.new-campaign-form.show { display:block; }
+
+/* ── GUIDED WIZARD ── */
+#screen-wizard {
+  display:none;flex:1;overflow:hidden;flex-direction:column;
+}
+
+.wizard-topbar {
+  display:flex;align-items:center;gap:1rem;padding:.6rem 1.25rem;
+  background:#0d0b08;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.wizard-steps {
+  display:flex;align-items:center;gap:.3rem;
+}
+.wstep {
+  display:flex;align-items:center;gap:.3rem;
+  font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);transition:color .2s;
+  cursor:pointer;
+}
+.wstep.active { color:var(--gold); }
+.wstep.done   { color:var(--green2); }
+.wstep-num {
+  width:18px;height:18px;border-radius:50%;border:1px solid currentColor;
+  display:flex;align-items:center;justify-content:center;font-size:.52rem;flex-shrink:0;
+}
+.wstep-sep { color:var(--border2);font-size:.65rem;margin:0 .1rem; }
+
+.wizard-body {
+  flex:1;display:grid;grid-template-columns:220px 1fr;overflow:hidden;min-height:0;
+}
+
+/* Sidebar */
+.w-sidebar {
+  background:#0d0b08;border-right:1px solid var(--border);
+  overflow-y:auto;padding:.75rem .65rem;
+}
+.w-sidebar-title {
+  font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--muted);padding:.25rem .25rem .5rem;border-bottom:1px solid var(--border);margin-bottom:.5rem;
+}
+.scene-row {
+  padding:.32rem .4rem .32rem .75rem;cursor:pointer;border-radius:2px;font-size:.8rem;
+  color:var(--muted2);display:flex;align-items:center;gap:.35rem;transition:background .1s,color .1s;
+}
+.scene-row:hover,.scene-row.active { background:var(--surface);color:var(--text); }
+.disc { font-family:monospace;font-size:.55rem;color:var(--muted);flex-shrink:0;width:10px;display:inline-block;transition:transform .15s; }
+.disc.open { transform:rotate(90deg); }
+.elem-row {
+  padding:.24rem .4rem .24rem 1.5rem;cursor:pointer;border-radius:2px;font-size:.75rem;
+  color:var(--muted);display:flex;align-items:center;gap:.35rem;border-left:2px solid transparent;
+  transition:background .1s,color .1s;
+}
+.elem-row:hover,.elem-row.active { background:var(--surface2);color:var(--text); }
+.tbadge { font-family:'Cinzel',serif;font-size:.46rem;letter-spacing:.07em;padding:.06rem .25rem;border-radius:1px;text-transform:uppercase;flex-shrink:0; }
+.tb-vital     { background:#0d2010;color:var(--vital-c);border:1px solid #1a3a18; }
+.tb-trap      { background:#2a0d0d;color:var(--trap-c);border:1px solid #4a1818; }
+.tb-optional  { background:#2a2010;color:var(--opt-c);border:1px solid #3a3018; }
+.tb-reactive  { background:#1a0d2a;color:var(--react-c);border:1px solid #2a1a3a; }
+.tb-easter_egg{ background:#140d2a;color:var(--easter-c);border:1px solid #22143a; }
+.tb-breadcrumb{ background:#0d1a2a;color:var(--bread-c);border:1px solid #1a2a3a; }
+.add-row {
+  padding:.24rem .4rem .24rem .75rem;cursor:pointer;font-size:.72rem;color:var(--muted);
+  border-radius:2px;transition:color .1s;margin-top:.2rem;
+}
+.add-row:hover { color:var(--gold); }
+
+/* Editor panel */
+.w-editor { overflow-y:auto;padding:1.5rem 1.75rem;background:var(--bg); }
+
+.ed-title { font-family:'Cinzel',serif;font-size:1rem;letter-spacing:.08em;color:var(--gold);margin-bottom:.2rem; }
+.ed-sub { font-size:.82rem;color:var(--muted);font-style:italic;margin-bottom:1.25rem; }
+
+.sec-lbl {
+  font-family:'Cinzel',serif;font-size:.57rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:.3rem;margin-bottom:.75rem;margin-top:1.3rem;
+}
+.sec-lbl:first-of-type { margin-top:0; }
+
+.frow { display:grid;gap:.7rem;margin-bottom:.75rem; }
+.c2 { grid-template-columns:1fr 1fr; }
+.c3 { grid-template-columns:1fr 1fr 1fr; }
+.c4 { grid-template-columns:1fr 1fr 1fr 1fr; }
+
+.fld { display:flex;flex-direction:column;gap:.28rem; }
+.fld label { font-family:'Cinzel',serif;font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2); }
+.fld input,.fld select,.fld textarea {
+  background:#0d0b08;border:1px solid var(--border2);border-radius:2px;color:var(--text);
+  font-family:'Cormorant Garamond',Georgia,serif;font-size:.95rem;padding:.42rem .65rem;
+  outline:none;transition:border-color .2s;width:100%;
+}
+.fld input:focus,.fld select:focus,.fld textarea:focus { border-color:var(--gold); }
+.fld textarea { resize:vertical;min-height:68px;line-height:1.5; }
+.fld select option { background:#15120e; }
+.hint { font-size:.75rem;color:var(--muted);font-style:italic;margin-top:.2rem;line-height:1.45; }
+
+/* Tier blocks */
+.tier-block { background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--border);border-radius:2px;padding:.75rem;margin-bottom:.5rem; }
+.tier-block.t1 { border-left-color:#3a3a2a; }
+.tier-block.t2 { border-left-color:#4a3a18; }
+.tier-block.t3 { border-left-color:var(--gold2); }
+.tier-lbl { font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem;display:flex;align-items:center;gap:.4rem; }
+.tier-tag { font-size:.5rem;padding:.07rem .28rem;border-radius:1px;background:#1a1810;color:var(--muted2); }
+.tier-block textarea { background:#0d0b08;border:1px solid var(--border);border-radius:2px;color:var(--text);font-family:'Cormorant Garamond',serif;font-size:.88rem;padding:.4rem .55rem;width:100%;resize:vertical;min-height:54px;outline:none;line-height:1.5; }
+.tier-block textarea:focus { border-color:var(--gold); }
+.tier-hint { font-size:.7rem;color:var(--muted);font-style:italic;margin-top:.25rem; }
+
+/* Tag input */
+.tag-wrap { display:flex;flex-wrap:wrap;gap:.3rem;padding:.38rem .55rem;background:#0d0b08;border:1px solid var(--border2);border-radius:2px;cursor:text;min-height:36px;align-items:center; }
+.tag-wrap:focus-within { border-color:var(--gold); }
+.chip { display:inline-flex;align-items:center;gap:.22rem;background:#1a2a1a;border:1px solid #2a3a2a;color:#7aba70;font-size:.68rem;padding:.1rem .38rem;border-radius:2px;font-family:'Cinzel',serif;letter-spacing:.05em; }
+.chip .rm { background:none;border:none;color:#5a9a55;cursor:pointer;font-size:.65rem;line-height:1;padding:0 .08rem; }
+.chip .rm:hover { color:var(--red); }
+.chip-input { background:transparent;border:none;outline:none;color:var(--text);font-family:'Cormorant Garamond',serif;font-size:.9rem;min-width:80px;flex:1; }
+
+/* Unlock paths */
+.path-card { background:var(--surface);border:1px solid var(--border);border-radius:2px;padding:.7rem;margin-bottom:.5rem; }
+.path-hdr { display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem; }
+.path-hdr .path-lbl { font-family:'Cinzel',serif;font-size:.62rem;color:var(--muted2);letter-spacing:.08em; }
+.path-hdr .del-btn { margin-left:auto;background:none;border:1px solid #4a1818;border-radius:2px;color:var(--red);font-size:.58rem;padding:.1rem .4rem;cursor:pointer;font-family:'Cinzel',serif; }
+
+/* False tier */
+.false-panel { background:#1a0d0d;border:1px solid #3a1818;border-radius:2px;padding:.8rem;margin-top:.6rem; }
+.false-desc { font-size:.78rem;color:#8a5050;font-style:italic;margin-top:.4rem;line-height:1.5; }
+
+/* Warnings */
+.warn { border-radius:2px;padding:.42rem .7rem;margin-top:.4rem;font-size:.76rem;line-height:1.5; }
+.warn.w { background:#2a1a0a;border:1px solid #4a3a1a;color:var(--amber); }
+.warn.e { background:#2a0d0d;border:1px solid #4a1818;color:var(--red); }
+.wdot { width:5px;height:5px;border-radius:50%;display:inline-block;margin-right:.3rem; }
+.wdot.w { background:var(--amber); }
+.wdot.e { background:var(--red); }
+
+/* Advanced toggle */
+.advanced-toggle {
+  display:flex;align-items:center;gap:.5rem;
+  cursor:pointer;color:var(--muted2);font-size:.75rem;font-style:italic;
+  padding:.4rem 0;margin:.5rem 0;border-top:1px solid var(--border);
+  transition:color .15s;user-select:none;
+}
+.advanced-toggle:hover { color:var(--muted2); }
+.advanced-toggle .arr { font-size:.55rem;transition:transform .2s; }
+.advanced-toggle.open .arr { transform:rotate(90deg); }
+.advanced-section { display:none; }
+.advanced-section.show { display:block; }
+
+/* Thresh */
+.thresh-row { display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem; }
+.thresh-field { display:flex;flex-direction:column;align-items:center;gap:.22rem; }
+.thresh-field label { font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted); }
+.thresh-field input { text-align:center; }
+
+/* Stat cards */
+.stat-cards { display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin-bottom:1rem; }
+.stat-card { background:var(--surface);border:1px solid var(--border);border-radius:2px;padding:.6rem .75rem;text-align:center; }
+.stat-num { font-family:'Cinzel',serif;font-size:1.35rem;color:var(--gold); }
+.stat-lbl { font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:.18rem; }
+
+/* Preset cards */
+.preset-card { background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold2);border-radius:2px;padding:.5rem .75rem;cursor:pointer;display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;transition:border-color .15s; }
+.preset-card:hover,.preset-card.active { border-color:var(--gold2); }
+
+/* Domain table */
+.dtable { width:100%;border-collapse:collapse;font-size:.8rem; }
+.dtable th { font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:.38rem .5rem;border-bottom:1px solid var(--border);text-align:left; }
+.dtable td { padding:.38rem .5rem;border-bottom:1px solid #1a1810;vertical-align:middle; }
+.dtable td:first-child { color:var(--muted2);font-family:'Cinzel',serif;font-size:.68rem;white-space:nowrap; }
+.dtag { display:inline-block;background:#0d1a2a;border:1px solid #1a2a3a;color:#7aaaba;font-family:'Cinzel',serif;font-size:.48rem;letter-spacing:.07em;padding:.08rem .32rem;border-radius:1px;margin:.1rem; }
+
+/* Sidebar add button */
+.sidebar-action-btn { background:var(--surface);border:1px dashed var(--border2);border-radius:2px;color:var(--muted2);font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:.45rem;cursor:pointer;width:100%;margin-top:.5rem;text-align:center;transition:color .15s,border-color .15s; }
+.sidebar-action-btn:hover { color:var(--gold);border-color:var(--gold2); }
+
+/* Intro card */
+.intro-card { background:var(--surface);border:1px solid var(--border2);border-left:3px solid var(--gold2);border-radius:3px;padding:1.25rem 1.5rem;margin-bottom:1rem; }
+.intro-card-title { font-family:'Cinzel',serif;font-size:.85rem;color:var(--gold);letter-spacing:.06em;margin-bottom:.4rem; }
+.intro-card-body { font-size:.9rem;color:var(--muted2);line-height:1.6; }
+.intro-card-body strong { color:var(--text); }
+
+/* Element type picker */
+.type-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.75rem; }
+.type-opt {
+  padding:.7rem .5rem;border-radius:2px;cursor:pointer;text-align:center;
+  border:1px solid var(--border);background:var(--surface);transition:border-color .15s,background .15s;
+}
+.type-opt:hover { background:var(--surface2); }
+.type-opt.selected { background:var(--surface2); }
+.type-opt.sel-vital     { border-color:var(--vital-c); }
+.type-opt.sel-optional  { border-color:var(--opt-c); }
+.type-opt.sel-trap      { border-color:var(--trap-c); }
+.type-opt.sel-reactive  { border-color:var(--react-c); }
+.type-opt.sel-easter_egg{ border-color:var(--easter-c); }
+.type-opt.sel-breadcrumb{ border-color:var(--bread-c); }
+.type-opt-icon { font-size:1.3rem;display:block;margin-bottom:.3rem; }
+.type-opt-name { font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;display:block; }
+.type-opt-desc { font-size:.7rem;color:var(--muted);font-style:italic;margin-top:.2rem;display:block;line-height:1.35; }
+
+/* Wizard step pages */
+.wpage { display:none; }
+.wpage.active { display:block; }
+
+/* add-path button */
+.add-path-btn { background:linear-gradient(135deg,#0d2010,#1a3a18);border:1px solid #5a9055;border-radius:2px;color:#7aba70;font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:.35rem .75rem;cursor:pointer;width:100%;margin-top:.2rem; }
+.add-path-btn:hover { box-shadow:0 0 10px #5a905540; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:#0a0908; }
+::-webkit-scrollbar-thumb { background:#2a2018;border-radius:2px; }
+::-webkit-scrollbar-thumb:hover { background:#3a3028; }
+</style>
+</head>
+<body>
+
+<!-- ═══ TOP BAR ═══ -->
+<div id="topbar">
+  <span class="logo">⚗ RPG Engine</span>
+  <span style="color:var(--border2)">|</span>
+  <a class="back-lnk" href="/hub">← DM Hub</a>
+  <span style="color:var(--border2)" id="sep-title" style="display:none">|</span>
+  <input id="campaign-title-input" type="text" placeholder="Campaign name…" style="display:none" oninput="markUnsaved()">
+  <div class="unsaved-dot" id="unsaved-dot" title="Unsaved changes"></div>
+  <div class="spacer"></div>
+  <span class="val-badge ok" id="val-badge" style="display:none" onclick="showValidationPanel()">✓ Valid</span>
+  <button class="btn btn-gold" id="save-btn" style="display:none" onclick="saveCurrentCampaign()">Save</button>
+  <button class="btn btn-ghost" id="back-to-list-btn" style="display:none" onclick="showManager()">All Campaigns</button>
+</div>
+
+<!-- ═══ CAMPAIGN MANAGER ═══ -->
+<div id="screen-manager" style="flex:1;overflow-y:auto;padding:2.5rem 1.5rem;display:flex;flex-direction:column;align-items:center">
+  <div style="width:100%;max-width:640px">
+    <div class="manager-title">Campaign Manager</div>
+    <div class="manager-sub">Create and manage campaigns. Select a campaign to edit it, or start a new one below.</div>
+
+    <div id="campaign-list">
+      <div style="color:var(--muted);font-style:italic;font-size:.9rem">Loading campaigns…</div>
+    </div>
+
+    <button class="new-form-toggle" onclick="toggleNewForm()">+ New Campaign</button>
+
+    <div class="new-campaign-form" id="new-form">
+      <div class="frow c2">
+        <div class="fld">
+          <label>Campaign Name</label>
+          <input type="text" id="new-name" placeholder="e.g. Dreaming Gate" oninput="autoSlug()">
+        </div>
+        <div class="fld">
+          <label>Slug <span style="color:var(--muted);font-weight:normal;text-transform:none;font-style:italic;font-family:'Cormorant Garamond',serif">(auto)</span></label>
+          <input type="text" id="new-slug" placeholder="dreaming_gate">
+        </div>
+      </div>
+      <div class="fld" style="margin-bottom:.75rem">
+        <label>Description</label>
+        <textarea id="new-desc" placeholder="One-line DM summary…" style="min-height:52px"></textarea>
+      </div>
+      <div style="display:flex;gap:.6rem">
+        <button class="btn btn-gold" onclick="createCampaign()">Create Campaign</button>
+        <button class="btn btn-ghost" onclick="toggleNewForm()">Cancel</button>
+      </div>
+      <div class="warn e" id="new-error" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CAMPAIGN EDITOR (wizard) ═══ -->
+<div id="screen-wizard" style="display:none;flex:1;overflow:hidden;flex-direction:column">
+
+  <!-- Step indicator -->
+  <div class="wizard-topbar">
+    <div class="wizard-steps" id="wizard-steps">
+      <div class="wstep active" data-step="overview" onclick="goStep('overview')">
+        <div class="wstep-num">1</div><span>Overview</span>
+      </div>
+      <span class="wstep-sep">›</span>
+      <div class="wstep" data-step="scenes" onclick="goStep('scenes')">
+        <div class="wstep-num">2</div><span>Scenes</span>
+      </div>
+      <span class="wstep-sep">›</span>
+      <div class="wstep" data-step="characters" onclick="goStep('characters')">
+        <div class="wstep-num">3</div><span>Characters</span>
+      </div>
+      <span class="wstep-sep">›</span>
+      <div class="wstep" data-step="domains" onclick="goStep('domains')">
+        <div class="wstep-num">4</div><span>Domains</span>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <!-- nav arrows -->
+    <button class="btn btn-ghost" id="step-prev" onclick="prevStep()" style="padding:.28rem .65rem;font-size:.6rem">← Back</button>
+    <button class="btn btn-gold"  id="step-next" onclick="nextStep()" style="margin-left:.4rem">Next →</button>
+  </div>
+
+  <div class="wizard-body">
+    <!-- Left sidebar (scenes only) -->
+    <div class="w-sidebar" id="w-sidebar" style="display:none">
+      <div class="w-sidebar-title">Scenes & Elements</div>
+      <div id="w-scene-tree"></div>
+    </div>
+
+    <!-- Main content area -->
+    <div class="w-editor" id="w-editor"></div>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════
+let campaign = null;
+let unsaved  = false;
+let currentStep = 'overview';
+let activeNode  = null;   // {type, sceneIdx, elemIdx, presetIdx}
+let openScenes  = new Set();
+let lastWarnings = [];
+
+const STEPS = ['overview','scenes','characters','domains'];
+
+// ════════════════════════════════════════════════
+// MANAGER
+// ════════════════════════════════════════════════
+async function loadManager() {
+  const res  = await fetch('/api/campaigns');
+  const data = await res.json();
+  const list = document.getElementById('campaign-list');
+
+  if (!data.campaigns.length) {
+    list.innerHTML = '<div style="color:var(--muted);font-style:italic;font-size:.9rem;margin-bottom:1rem">No campaigns yet — create one below to get started.</div>';
+    return;
+  }
+
+  list.innerHTML = data.campaigns.map(c => `
+    <div class="campaign-card">
+      <div class="campaign-card-info">
+        <div class="campaign-card-name">${esc(c.name)}</div>
+        <div class="campaign-card-meta">${c.scene_count} scene${c.scene_count!==1?'s':''} · ${c.slug}${c.updated_at?' · saved '+fmtDate(c.updated_at):''}</div>
+      </div>
+      <div class="campaign-card-btns">
+        <button class="card-btn open" onclick="openCampaign('${c.slug}')">Open →</button>
+        <button class="card-btn del"  onclick="deleteCampaign('${c.slug}',event)">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleNewForm() {
+  document.getElementById('new-form').classList.toggle('show');
+}
+function autoSlug() {
+  document.getElementById('new-slug').value = slugify(document.getElementById('new-name').value);
+}
+
+async function createCampaign() {
+  const name = document.getElementById('new-name').value.trim();
+  const slug = document.getElementById('new-slug').value.trim() || slugify(name);
+  const description = document.getElementById('new-desc').value.trim();
+  const err  = document.getElementById('new-error');
+  err.style.display = 'none';
+  if (!name) { showErr(err,'Enter a campaign name.'); return; }
+
+  const res = await fetch('/api/campaigns', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name, slug, description})
+  });
+  if (!res.ok) { const d=await res.json(); showErr(err,d.detail||'Error.'); return; }
+  await openCampaign(slug);
+}
+
+async function deleteCampaign(slug, e) {
+  e.stopPropagation();
+  if (!confirm(`Delete "${slug}"? This cannot be undone.`)) return;
+  await fetch(`/api/campaigns/${slug}`,{method:'DELETE'});
+  loadManager();
+}
+
+// ════════════════════════════════════════════════
+// OPEN / SAVE
+// ════════════════════════════════════════════════
+async function openCampaign(slug) {
+  const res = await fetch(`/api/campaigns/${slug}`);
+  if (!res.ok) { alert('Could not load campaign.'); return; }
+  campaign = await res.json();
+
+  // Ensure default domain_map
+  if (!campaign.domain_map) campaign.domain_map = { mappings: defaultDomainMappings() };
+  if (!campaign.domain_map.mappings || !Object.keys(campaign.domain_map.mappings).length)
+    campaign.domain_map.mappings = defaultDomainMappings();
+
+  openScenes = new Set();
+  activeNode  = null;
+  currentStep = 'overview';
+  showWizard();
+}
+
+function showWizard() {
+  document.getElementById('screen-manager').style.display = 'none';
+  document.getElementById('screen-wizard').style.display  = 'flex';
+  document.getElementById('campaign-title-input').style.display = '';
+  document.getElementById('campaign-title-input').value   = campaign.name;
+  document.getElementById('sep-title').style.display      = '';
+  document.getElementById('val-badge').style.display      = '';
+  document.getElementById('save-btn').style.display       = '';
+  document.getElementById('back-to-list-btn').style.display = '';
+  unsaved = false;
+  updateUnsaved();
+  goStep('overview');
+  runValidation();
+}
+
+function showManager() {
+  if (unsaved && !confirm('Unsaved changes. Leave without saving?')) return;
+  document.getElementById('screen-manager').style.display = 'flex';
+  document.getElementById('screen-wizard').style.display  = 'none';
+  ['campaign-title-input','sep-title','val-badge','save-btn','back-to-list-btn'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  campaign = null;
+  loadManager();
+}
+
+async function saveCurrentCampaign() {
+  campaign.name = document.getElementById('campaign-title-input').value.trim() || campaign.name;
+  const res = await fetch(`/api/campaigns/${campaign.slug}`, {
+    method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(campaign)
+  });
+  if (!res.ok) { const d=await res.json().catch(()=>({detail:'Save failed.'})); alert(d.detail||'Save failed.'); return; }
+  unsaved = false;
+  updateUnsaved();
+  const btn = document.getElementById('save-btn');
+  btn.textContent = 'Saved ✓'; btn.classList.add('saved');
+  setTimeout(()=>{ btn.textContent='Save'; btn.classList.remove('saved'); }, 1800);
+  runValidation();
+}
+
+function markUnsaved() { unsaved = true; updateUnsaved(); }
+function updateUnsaved() { document.getElementById('unsaved-dot').classList.toggle('show', unsaved); }
+
+// ════════════════════════════════════════════════
+// STEP NAVIGATION
+// ════════════════════════════════════════════════
+function goStep(step) {
+  currentStep = step;
+
+  // Update indicator
+  document.querySelectorAll('.wstep').forEach(el => {
+    const s = el.dataset.step;
+    const idx = STEPS.indexOf(s);
+    const cur = STEPS.indexOf(step);
+    el.classList.toggle('active', s === step);
+    el.classList.toggle('done',   idx < cur);
+  });
+
+  // Show/hide sidebar
+  const sidebar = document.getElementById('w-sidebar');
+  sidebar.style.display = (step === 'scenes') ? 'block' : 'none';
+  document.querySelector('.wizard-body').style.gridTemplateColumns =
+    (step === 'scenes') ? '220px 1fr' : '1fr';
+
+  // Prev/Next buttons
+  const idx = STEPS.indexOf(step);
+  document.getElementById('step-prev').style.visibility = idx > 0 ? 'visible' : 'hidden';
+  document.getElementById('step-next').textContent = idx < STEPS.length-1 ? 'Next →' : 'Done ✓';
+
+  // Render content
+  if (step === 'overview')    renderOverviewStep();
+  if (step === 'scenes')      { renderSceneTree(); if (!activeNode) renderSceneWelcome(); else renderActiveNode(); }
+  if (step === 'characters')  renderCharactersStep();
+  if (step === 'domains')     renderDomainsStep();
+}
+
+function nextStep() {
+  const idx = STEPS.indexOf(currentStep);
+  if (idx < STEPS.length-1) goStep(STEPS[idx+1]);
+  else saveCurrentCampaign();
+}
+
+function prevStep() {
+  const idx = STEPS.indexOf(currentStep);
+  if (idx > 0) goStep(STEPS[idx-1]);
+}
+
+// ════════════════════════════════════════════════
+// STEP 1 — OVERVIEW
+// ════════════════════════════════════════════════
+function renderOverviewStep() {
+  const ed = document.getElementById('w-editor');
+  ed.innerHTML = `
+    <div class="ed-title">${esc(campaign.name)}</div>
+    <div class="ed-sub">Let's start with the basics. You can always come back and change these.</div>
+
+    <div class="intro-card" style="margin-bottom:1.25rem">
+      <div class="intro-card-title">📖 How campaigns work</div>
+      <div class="intro-card-body">
+        A campaign is made up of <strong>Scenes</strong> — locations or moments in your story.
+        Each scene has <strong>Elements</strong> — things characters can perceive, like a strange smell, a cracked wall, or a magical aura.
+        Characters with the right skills see more. Characters without them see less — or nothing at all.
+      </div>
+    </div>
+
+    <div class="stat-cards">
+      <div class="stat-card"><div class="stat-num">${campaign.scenes.length}</div><div class="stat-lbl">Scenes</div></div>
+      <div class="stat-card"><div class="stat-num">${campaign.scenes.reduce((a,s)=>a+s.elements.length,0)}</div><div class="stat-lbl">Elements</div></div>
+      <div class="stat-card"><div class="stat-num">${campaign.preset_characters.length}</div><div class="stat-lbl">Presets</div></div>
+    </div>
+
+    <div class="sec-lbl">Campaign Details</div>
+    <div class="frow c2">
+      <div class="fld">
+        <label>Display Name</label>
+        <input type="text" value="${esc(campaign.name)}" onchange="campaign.name=this.value;document.getElementById('campaign-title-input').value=this.value;markUnsaved()">
+      </div>
+      <div class="fld">
+        <label>Slug <span style="font-weight:normal;text-transform:none;font-style:italic;color:var(--muted)">(cannot change)</span></label>
+        <input type="text" value="${esc(campaign.slug)}" disabled style="opacity:.5">
+      </div>
+    </div>
+    <div class="fld">
+      <label>Description <span style="font-weight:normal;text-transform:none;font-style:italic;color:var(--muted)">(DM-facing only)</span></label>
+      <textarea onchange="campaign.description=this.value;markUnsaved()">${esc(campaign.description)}</textarea>
+    </div>
+
+    <div class="sec-lbl" style="margin-top:1.2rem">Acts <span style="font-family:'Cormorant Garamond',serif;font-weight:normal;text-transform:none;font-style:italic;color:var(--muted);font-size:.72rem;letter-spacing:0">— optional groupings for your scenes</span></div>
+    <div class="hint" style="margin-bottom:.6rem">Type an act name and press Enter. e.g. "Act 1", "The City", "Finale"</div>
+    ${tagWrapHtml('acts-wrap', campaign.acts, () => { campaign.acts=collectTags('acts-wrap'); markUnsaved(); })}
+
+    <div style="margin-top:1.75rem;padding:.9rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-size:.85rem;color:var(--muted2)">Ready to add scenes and elements?</div>
+      <button class="btn btn-gold" onclick="goStep('scenes')">Go to Scenes →</button>
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════
+// STEP 2 — SCENES
+// ════════════════════════════════════════════════
+function renderSceneTree() {
+  const container = document.getElementById('w-scene-tree');
+  let html = '';
+
+  // Group by act
+  const acts = campaign.acts.length ? campaign.acts : [];
+  const byAct = {};
+  acts.forEach(a => byAct[a] = []);
+  byAct['__none'] = [];
+  campaign.scenes.forEach((s,i) => {
+    const key = s.act && campaign.acts.includes(s.act) ? s.act : '__none';
+    if (!byAct[key]) byAct[key] = [];
+    byAct[key].push({scene:s, idx:i});
+  });
+
+  const allActs = [...acts, '__none'];
+  allActs.forEach(act => {
+    const items = byAct[act];
+    if (!items || (!items.length && act !== acts[0])) return;
+    if (act !== '__none') {
+      html += `<div style="font-family:'Cinzel',serif;font-size:.54rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:.4rem .25rem .2rem;margin-top:.5rem;display:flex;align-items:center;gap:.3rem">
+        ${esc(act)}
+        <button class="add-row" style="padding:0 .3rem;margin:0;font-size:.65rem" onclick="addScene('${esc(act)}')">+</button>
+      </div>`;
+    }
+
+    items.forEach(({scene,idx}) => {
+      const isOpen = openScenes.has(scene.scene_id);
+      const isActive = activeNode?.type==='scene' && activeNode.sceneIdx===idx;
+      html += `<div class="scene-row${isActive?' active':''}" onclick="selectScene(${idx})">
+        <span class="disc${isOpen?' open':''}" onclick="toggleDisc(event,'${scene.scene_id}')">▶</span>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(scene.title||scene.scene_id)}</span>
+      </div>`;
+      if (isOpen) {
+        scene.elements.forEach((el,eIdx) => {
+          const et = el.element_type.toLowerCase();
+          const lc = typeColor(el.element_type);
+          const eActive = activeNode?.type==='element' && activeNode.sceneIdx===idx && activeNode.elemIdx===eIdx;
+          html += `<div class="elem-row${eActive?' active':''}" style="border-left-color:${lc}" onclick="selectElement(${idx},${eIdx})">
+            <span class="tbadge tb-${et}">${el.element_type}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(el.element_id)}</span>
+          </div>`;
+        });
+        html += `<div class="add-row" onclick="addElement(${idx})">＋ add element</div>`;
+      }
+    });
+  });
+
+  if (!campaign.scenes.length) {
+    html = '<div style="color:var(--muted);font-style:italic;font-size:.75rem;padding:.25rem">No scenes yet.</div>';
+  }
+
+  container.innerHTML = html;
+  // Add buttons at bottom
+  const addScene = document.createElement('button');
+  addScene.className = 'sidebar-action-btn';
+  addScene.textContent = '+ Add Scene';
+  addScene.onclick = () => addSceneAction(null);
+  container.appendChild(addScene);
+}
+
+function renderSceneWelcome() {
+  document.getElementById('w-editor').innerHTML = `
+    <div class="ed-title">Scenes & Elements</div>
+    <div class="ed-sub">Scenes are the locations and moments of your campaign. Each scene contains elements — things characters can notice.</div>
+
+    <div class="intro-card" style="margin-bottom:1rem">
+      <div class="intro-card-title">🗺 What is a scene?</div>
+      <div class="intro-card-body">
+        A scene is anywhere your party goes — a throne room, a dark forest, a burning ship.
+        When the DM triggers a scene, each player sees only what their character would notice based on their skills.
+        <br><br>
+        <strong>Click "+ Add Scene"</strong> in the sidebar to get started, then add elements to it.
+      </div>
+    </div>
+
+    <div class="intro-card">
+      <div class="intro-card-title">🔍 What is an element?</div>
+      <div class="intro-card-body">
+        An element is one perceivable detail in a scene — a faint smell, a hidden inscription, a structural weakness.
+        You write up to 3 tiers of description: what a basic observer notices, what a skilled one notices, and what an expert sees.
+        The engine sends each player only what their character would perceive.
+      </div>
+    </div>
+  `;
+}
+
+function renderActiveNode() {
+  if (!activeNode) { renderSceneWelcome(); return; }
+  if (activeNode.type === 'scene')   renderSceneEditor(activeNode.sceneIdx);
+  if (activeNode.type === 'element') renderElementEditor(activeNode.sceneIdx, activeNode.elemIdx);
+}
+
+function selectScene(idx) {
+  activeNode = {type:'scene', sceneIdx:idx};
+  openScenes.add(campaign.scenes[idx].scene_id);
+  renderSceneTree();
+  renderSceneEditor(idx);
+}
+
+function selectElement(si, ei) {
+  activeNode = {type:'element', sceneIdx:si, elemIdx:ei};
+  openScenes.add(campaign.scenes[si].scene_id);
+  renderSceneTree();
+  renderElementEditor(si, ei);
+}
+
+function toggleDisc(e, scene_id) {
+  e.stopPropagation();
+  openScenes.has(scene_id) ? openScenes.delete(scene_id) : openScenes.add(scene_id);
+  renderSceneTree();
+}
+
+function addSceneAction(act) {
+  const title = prompt('Scene title (e.g. "The Entry Hall"):');
+  if (!title) return;
+  const scene_id = slugify(title) + '_' + campaign.scenes.length;
+  campaign.scenes.push({ scene_id, title, description:'', act:act||null, total_beats:3, elements:[] });
+  openScenes.add(scene_id);
+  markUnsaved();
+  selectScene(campaign.scenes.length - 1);
+}
+
+function addScene(act) { addSceneAction(act); }
+
+function addElement(sceneIdx) {
+  campaign.scenes[sceneIdx].elements.push({
+    element_id: 'element_' + campaign.scenes[sceneIdx].elements.length,
+    element_type: 'OPTIONAL',
+    trigger_type: 'PASSIVE',
+    domain_tags: [],
+    threshold_scores: [0, 10, 14, 18],
+    tier_texts: ['', '', ''],
+    false_tier: null,
+    unlock_paths: [],
+    beat: 1,
+    trigger_actions: [],
+    breadcrumb_scene_id: null,
+    breadcrumb_element_id: null
+  });
+  markUnsaved();
+  selectElement(sceneIdx, campaign.scenes[sceneIdx].elements.length - 1);
+}
+
+function deleteScene(idx) {
+  if (!confirm('Delete this scene and all its elements?')) return;
+  campaign.scenes.splice(idx, 1);
+  activeNode = null;
+  markUnsaved();
+  renderSceneTree();
+  renderSceneWelcome();
+}
+
+function deleteElement(si, ei) {
+  if (!confirm('Delete this element?')) return;
+  campaign.scenes[si].elements.splice(ei, 1);
+  activeNode = {type:'scene', sceneIdx:si};
+  markUnsaved();
+  renderSceneTree();
+  renderSceneEditor(si);
+}
+
+// ── Scene editor ──
+function renderSceneEditor(idx) {
+  const scene = campaign.scenes[idx];
+  document.getElementById('w-editor').innerHTML = `
+    <div class="ed-title">Scene: ${esc(scene.title||scene.scene_id)}</div>
+    <div class="ed-sub">Describe this location for the DM. Players never see this description directly — they see element text instead.</div>
+
+    <div class="frow c2">
+      <div class="fld">
+        <label>Title</label>
+        <input type="text" value="${esc(scene.title)}" onchange="campaign.scenes[${idx}].title=this.value;markUnsaved();renderSceneTree()">
+      </div>
+      <div class="fld">
+        <label>Act</label>
+        <select onchange="campaign.scenes[${idx}].act=this.value||null;markUnsaved();renderSceneTree()">
+          <option value="">— None —</option>
+          ${campaign.acts.map(a=>`<option ${scene.act===a?'selected':''}>${esc(a)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="fld" style="margin-bottom:.75rem">
+      <label>DM Scene Description</label>
+      <textarea onchange="campaign.scenes[${idx}].description=this.value;markUnsaved()">${esc(scene.description)}</textarea>
+    </div>
+
+    <div class="advanced-toggle" onclick="toggleAdvanced(this,'scene-adv-${idx}')">
+      <span class="arr">▶</span> Advanced settings
+    </div>
+    <div class="advanced-section" id="scene-adv-${idx}">
+      <div class="frow c2" style="margin-top:.6rem">
+        <div class="fld">
+          <label>Scene ID <span style="color:var(--amber);font-size:.55rem">(stable — do not rename after saving)</span></label>
+          <input type="text" value="${esc(scene.scene_id)}" onchange="campaign.scenes[${idx}].scene_id=this.value;markUnsaved();renderSceneTree()">
+        </div>
+        <div class="fld">
+          <label>Total Beats</label>
+          <input type="number" min="1" max="20" value="${scene.total_beats}" onchange="campaign.scenes[${idx}].total_beats=+this.value;markUnsaved()">
+          <div class="hint">How many times the DM can advance the scene's passive reveal.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-lbl" style="margin-top:1.2rem">Elements <span style="font-family:'Cormorant Garamond',serif;font-weight:normal;text-transform:none;font-style:italic;color:var(--muted);font-size:.72rem;letter-spacing:0">${scene.elements.length === 0 ? '— none yet' : ''}</span></div>
+    ${scene.elements.length === 0 ? `
+      <div style="color:var(--muted);font-style:italic;font-size:.85rem;padding:.5rem 0 1rem">
+        No elements yet. Add one below to start defining what players can perceive in this scene.
+      </div>
+    ` : scene.elements.map((el,eIdx) => `
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ${typeColor(el.element_type)};border-radius:2px;padding:.5rem .85rem;display:flex;align-items:center;gap:.6rem;cursor:pointer;margin-bottom:.4rem" onclick="selectElement(${idx},${eIdx})">
+        <span class="tbadge tb-${el.element_type.toLowerCase()}">${el.element_type}</span>
+        <span style="flex:1;font-size:.83rem">${esc(el.element_id)}</span>
+        <span style="font-size:.7rem;color:var(--muted);font-style:italic">${el.trigger_type}</span>
+        <button onclick="event.stopPropagation();deleteElement(${idx},${eIdx})" style="background:none;border:1px solid #4a1818;border-radius:2px;color:var(--red);font-size:.58rem;padding:.1rem .35rem;cursor:pointer;font-family:'Cinzel',serif">Del</button>
+      </div>
+    `).join('')}
+
+    <button class="add-path-btn" onclick="addElement(${idx})">+ Add Element to Scene</button>
+    <button class="add-path-btn" style="margin-top:.4rem;background:linear-gradient(135deg,#2a0d0d,#4a1818);border-color:#7a3030;color:#ba7070" onclick="deleteScene(${idx})">Delete Scene</button>
+  `;
+}
+
+// ── Element editor (progressive disclosure) ──
+function renderElementEditor(si, ei) {
+  const el = campaign.scenes[si].elements[ei];
+  if (!el.tier_texts || el.tier_texts.length < 3) el.tier_texts = [el.tier_texts?.[0]||'', el.tier_texts?.[1]||'', el.tier_texts?.[2]||''];
+  if (!el.unlock_paths) el.unlock_paths = [];
+  if (!el.trigger_actions) el.trigger_actions = [];
+  if (!el.threshold_scores || el.threshold_scores.length < 4) el.threshold_scores = [0,10,14,18];
+
+  const isVital      = el.element_type === 'VITAL';
+  const isTrap       = el.element_type === 'TRAP';
+  const isReactive   = ['REACTIVE','EASTER_EGG'].includes(el.element_type);
+  const isBreadcrumb = el.element_type === 'BREADCRUMB';
+  const isPassive    = el.trigger_type === 'PASSIVE';
+
+  // Type descriptions
+  const typeDesc = {
+    VITAL:      { icon:'🔑', label:'Vital', hint:'Must be solvable by any party. The engine will warn you if no character can reach this.' },
+    OPTIONAL:   { icon:'✨', label:'Optional', hint:'Enriches the scene. Some parties may miss it entirely — that\'s fine.' },
+    TRAP:       { icon:'⚠️', label:'Trap', hint:'Delivers false information to characters who are "close but not close enough".' },
+    REACTIVE:   { icon:'👁', label:'Reactive', hint:'Sleeps until a player declares a specific action, like "examine the altar".' },
+    EASTER_EGG: { icon:'🥚', label:'Easter Egg', hint:'Found by declaring an action. Anyone who looks in the right place finds it — stats only affect the richness of what they find.' },
+    BREADCRUMB: { icon:'🧵', label:'Breadcrumb', hint:'A hint in this scene that makes a future Easter Egg easier to find.' },
+  };
+  const td = typeDesc[el.element_type] || typeDesc.OPTIONAL;
+
+  document.getElementById('w-editor').innerHTML = `
+    <div class="ed-title">Element: ${esc(el.element_id)}</div>
+    <div class="ed-sub">Define what characters can perceive, and how detailed their perception is.</div>
+
+    <!-- TYPE PICKER -->
+    <div class="sec-lbl">What kind of element is this?</div>
+    <div class="type-grid">
+      ${Object.entries(typeDesc).map(([type, td]) => `
+        <div class="type-opt${el.element_type===type?' selected sel-'+type.toLowerCase():''}" onclick="setElemType(${si},${ei},'${type}')">
+          <span class="type-opt-icon">${td.icon}</span>
+          <span class="type-opt-name">${td.label}</span>
+          <span class="type-opt-desc">${td.hint}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- DOMAIN TAGS -->
+    <div class="sec-lbl">What skills detect this element?</div>
+    <div class="hint" style="margin-bottom:.5rem">Add skill names like <em>arcana</em>, <em>investigation</em>, <em>stonecutting</em>. Characters with higher modifiers in these skills see more.</div>
+    ${tagWrapHtml('elem-domain-tags', el.domain_tags, () => { el.domain_tags=collectTags('elem-domain-tags'); markUnsaved(); })}
+
+    <!-- TRIGGER -->
+    <div class="sec-lbl" style="margin-top:1.1rem">When does this element appear?</div>
+    <div class="frow c2" style="margin-bottom:.25rem">
+      <div class="fld">
+        <label>Trigger Type</label>
+        <select onchange="setElemField(${si},${ei},'trigger_type',this.value);renderElementEditor(${si},${ei})">
+          ${[
+            ['IMMEDIATE', 'On scene load (tier 1 only)'],
+            ['PASSIVE',   'When DM advances a beat'],
+            ['ACTIVE',    'After a player rolls'],
+            ['REACTIVE',  'When player declares an action'],
+            ['COLLABORATIVE', 'When two characters share clues'],
+          ].map(([v,l])=>`<option value="${v}" ${v===el.trigger_type?'selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      ${isPassive ? `
+      <div class="fld">
+        <label>Beat (which wave it fires on)</label>
+        <input type="number" min="1" max="20" value="${el.beat}" onchange="setElemField(${si},${ei},'beat',+this.value)">
+        <div class="hint">Beat 1 fires first, beat 2 fires second, etc.</div>
+      </div>` : '<div></div>'}
+    </div>
+
+    <!-- VITAL: unlock paths -->
+    ${isVital ? renderUnlockPaths(el, si, ei) : ''}
+
+    <!-- REACTIVE: trigger actions -->
+    ${isReactive ? `
+      <div class="sec-lbl">Trigger Actions</div>
+      <div class="hint" style="margin-bottom:.5rem">Player must declare one of these actions. e.g. <em>examine throne</em>, <em>smell the air</em>.</div>
+      ${tagWrapHtml('elem-trigger-actions', el.trigger_actions, () => { el.trigger_actions=collectTags('elem-trigger-actions'); markUnsaved(); })}
+    ` : ''}
+
+    <!-- BREADCRUMB: target -->
+    ${isBreadcrumb ? `
+      <div class="sec-lbl">Points to…</div>
+      <div class="frow c2">
+        <div class="fld"><label>Target Scene ID</label><input type="text" value="${esc(el.breadcrumb_scene_id||'')}" placeholder="future_scene_id" onchange="el.breadcrumb_scene_id=this.value;markUnsaved()"></div>
+        <div class="fld"><label>Target Element ID</label><input type="text" value="${esc(el.breadcrumb_element_id||'')}" placeholder="easter_egg_id" onchange="el.breadcrumb_element_id=this.value;markUnsaved()"></div>
+      </div>
+    ` : ''}
+
+    <!-- TIER TEXTS -->
+    <div class="sec-lbl">What does each tier of perception reveal?</div>
+    <div class="hint" style="margin-bottom:.6rem">Write what a character sees at each level of perception. You don't need all three — leave tiers blank if you only want basic/full.</div>
+
+    ${['t1','t2','t3'].map((cls,i) => `
+      <div class="tier-block ${cls}">
+        <div class="tier-lbl">
+          Tier ${i+1}
+          ${i===0&&el.trigger_type==='IMMEDIATE'?'<span class="tier-tag">Always fires (IMMEDIATE)</span>':''}
+          ${i===0?'<span class="tier-tag" style="background:#0d2010;color:#5aba50">Low perception</span>':''}
+          ${i===1?'<span class="tier-tag" style="background:#1a1810;color:#9a8a50">Medium perception</span>':''}
+          ${i===2?'<span class="tier-tag" style="background:#1a1408;color:var(--gold2)">High perception</span>':''}
+        </div>
+        <textarea onchange="el.tier_texts[${i}]=this.value;markUnsaved()">${esc(el.tier_texts[i])}</textarea>
+        <div class="tier-hint">${['A faint impression. The character notices something is off.','Meaningful detail. They understand this is significant.','Full perception. Complete understanding of what this is.'][i]}</div>
+      </div>
+    `).join('')}
+
+    <!-- TRAP: false tier -->
+    ${isTrap ? renderFalseTier(el, si, ei) : ''}
+
+    <!-- ADVANCED SECTION -->
+    <div class="advanced-toggle" onclick="toggleAdvanced(this,'elem-adv-${si}-${ei}')">
+      <span class="arr">▶</span> Advanced settings (thresholds, element ID)
+    </div>
+    <div class="advanced-section" id="elem-adv-${si}-${ei}">
+      <div class="sec-lbl" style="margin-top:.75rem">Perception Thresholds</div>
+      <div class="hint" style="margin-bottom:.5rem">Score ranges that determine which tier a character receives. Defaults work for most cases.</div>
+      <div class="thresh-row">
+        ${['Invisible','Tier 1','Tier 2','Tier 3'].map((lbl,i)=>`
+          <div class="thresh-field">
+            <label>${lbl}</label>
+            <input type="number" value="${el.threshold_scores[i]}" onchange="el.threshold_scores[${i}]=+this.value;markUnsaved()">
+          </div>
+        `).join('')}
+      </div>
+      <div class="frow c2" style="margin-top:.75rem">
+        <div class="fld">
+          <label>Element ID <span style="color:var(--amber);font-size:.55rem">(stable — do not rename after saving)</span></label>
+          <input type="text" value="${esc(el.element_id)}" onchange="setElemField(${si},${ei},'element_id',this.value);renderSceneTree()">
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem">
+      <button class="add-path-btn" style="background:linear-gradient(135deg,#2a0d0d,#4a1818);border-color:#7a3030;color:#ba7070;width:auto;padding:.35rem .85rem" onclick="deleteElement(${si},${ei})">Delete Element</button>
+    </div>
+  `;
+
+  attachTagListeners('elem-domain-tags', () => { el.domain_tags=collectTags('elem-domain-tags'); markUnsaved(); });
+  if (isReactive) attachTagListeners('elem-trigger-actions', () => { el.trigger_actions=collectTags('elem-trigger-actions'); markUnsaved(); });
+}
+
+function setElemType(si, ei, type) {
+  campaign.scenes[si].elements[ei].element_type = type;
+  markUnsaved();
+  renderElementEditor(si, ei);
+  renderSceneTree();
+}
+
+function setElemField(si, ei, key, val) {
+  campaign.scenes[si].elements[ei][key] = val;
+  markUnsaved();
+}
+
+function renderUnlockPaths(el, si, ei) {
+  const tooFew = el.unlock_paths.length < 2;
+  let html = `
+    <div class="sec-lbl" style="margin-top:1rem">Unlock Paths${tooFew?' <span style="color:var(--red);font-size:.62rem">⚠ At least 2 required</span>':''}</div>
+    <div class="hint" style="margin-bottom:.6rem">A VITAL element must be reachable by any party. Define at least two different ways to unlock it — e.g. one via racial proficiency, one via a dice roll.</div>
+  `;
+  el.unlock_paths.forEach((p,pi) => {
+    html += `
+      <div class="path-card">
+        <div class="path-hdr">
+          <span class="path-lbl">Path ${String.fromCharCode(65+pi)}</span>
+          <button class="del-btn" onclick="deleteUnlockPath(${si},${ei},${pi})">Remove</button>
+        </div>
+        <div class="frow">
+          <div class="fld"><label>Description (e.g. "Dwarf racial path")</label>
+            <input type="text" value="${esc(p.description||'')}" onchange="el.unlock_paths[${pi}].description=this.value;markUnsaved()">
+          </div>
+        </div>
+        <div class="frow c3">
+          <div class="fld"><label>Roll Ability</label>
+            <input type="text" value="${esc(p.roll_ability||'')}" placeholder="investigation" onchange="el.unlock_paths[${pi}].roll_ability=this.value;markUnsaved()">
+          </div>
+          <div class="fld"><label>Roll DC</label>
+            <input type="number" value="${p.roll_dc||''}" placeholder="18" onchange="el.unlock_paths[${pi}].roll_dc=this.value?+this.value:null;markUnsaved()">
+          </div>
+          <div class="fld"><label>Proficiency</label>
+            <input type="text" value="${esc(p.required_proficiency||'')}" placeholder="stonecutting" onchange="el.unlock_paths[${pi}].required_proficiency=this.value;markUnsaved()">
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  html += `<button class="add-path-btn" onclick="addUnlockPath(${si},${ei})">+ Add Unlock Path</button>`;
+  return html;
+}
+
+function renderFalseTier(el, si, ei) {
+  const ft = el.false_tier || {min_score:8, max_score:14, text:''};
+  if (!el.false_tier) el.false_tier = ft;
+  return `
+    <div class="sec-lbl">False Tier <span style="font-family:'Cormorant Garamond',serif;font-weight:normal;text-transform:none;font-style:italic;color:var(--muted)">(trap)</span></div>
+    <div class="hint" style="margin-bottom:.6rem">Characters whose score falls between min and max receive convincingly wrong information. Too low = they see nothing. High enough = they see through it.</div>
+    <div class="false-panel">
+      <div class="frow c2">
+        <div class="fld"><label>Min Score (deceived from)</label><input type="number" value="${ft.min_score}" onchange="el.false_tier.min_score=+this.value;markUnsaved()"></div>
+        <div class="fld"><label>Sees through at ≥</label><input type="number" value="${ft.max_score}" onchange="el.false_tier.max_score=+this.value;markUnsaved()"></div>
+      </div>
+      <div class="fld" style="margin-top:.5rem"><label>False Text</label>
+        <textarea style="border-color:#4a1818" onchange="el.false_tier.text=this.value;markUnsaved()">${esc(ft.text)}</textarea>
+      </div>
+      <div class="false-desc">Below ${ft.min_score}: invisible. Score ${ft.min_score}–${ft.max_score-1}: sees the false text. ≥ ${ft.max_score}: sees true tier text.</div>
+    </div>
+  `;
+}
+
+function addUnlockPath(si, ei) {
+  const el = campaign.scenes[si].elements[ei];
+  el.unlock_paths.push({ path_id:'path_'+(el.unlock_paths.length+1), description:'', required_domains:[], required_score:null, roll_ability:'', roll_dc:null, required_proficiency:'', collaborative_prereq_elements:[] });
+  markUnsaved();
+  renderElementEditor(si, ei);
+}
+
+function deleteUnlockPath(si, ei, pi) {
+  campaign.scenes[si].elements[ei].unlock_paths.splice(pi, 1);
+  markUnsaved();
+  renderElementEditor(si, ei);
+}
+
+function toggleAdvanced(toggle, id) {
+  toggle.classList.toggle('open');
+  document.getElementById(id)?.classList.toggle('show');
+}
+
+// ════════════════════════════════════════════════
+// STEP 3 — CHARACTERS
+// ════════════════════════════════════════════════
+function renderCharactersStep() {
+  const sidebar = document.getElementById('w-sidebar');
+  sidebar.style.display = 'none';
+  document.querySelector('.wizard-body').style.gridTemplateColumns = '1fr';
+
+  const ed = document.getElementById('w-editor');
+
+  if (!campaign.preset_characters.length) {
+    ed.innerHTML = `
+      <div class="ed-title">Preset Characters</div>
+      <div class="ed-sub">Optional but recommended. When players scan the QR code, they can pick a preset instead of entering stats manually.</div>
+
+      <div class="intro-card" style="margin-bottom:1.25rem">
+        <div class="intro-card-title">👤 Why add presets?</div>
+        <div class="intro-card-body">
+          Presets speed up session start. Instead of entering Arcana +9, Investigation +6, Darkvision 60ft…
+          a player just taps <strong>Mira Ashveil</strong> and their sheet pre-fills.
+          They can still edit any stat before submitting.
+          <br><br>Presets are optional — players can always enter stats manually.
+        </div>
+      </div>
+
+      <button class="btn btn-gold" onclick="addPreset()" style="margin-bottom:1rem">+ Add First Character</button>
+    `;
+    return;
+  }
+
+  // Show list + editor
+  const activePreset = activeNode?.type === 'preset' ? activeNode.presetIdx : null;
+  const listHtml = campaign.preset_characters.map((p,i) => `
+    <div class="preset-card${i===activePreset?' active':''}" style="border-left-color:${p.color}" onclick="selectPreset(${i})">
+      <span style="font-size:1.3rem">${p.icon}</span>
+      <div>
+        <div style="font-family:'Cinzel',serif;font-size:.75rem;color:var(--text)">${esc(p.character_name)}</div>
+        <div style="font-size:.72rem;color:var(--muted);font-style:italic">${esc(p.preset_id)}</div>
+      </div>
+    </div>
+  `).join('');
+
+  ed.innerHTML = `
+    <div class="ed-title">Preset Characters</div>
+    <div class="ed-sub">These appear as selectable options when players join the session.</div>
+
+    <div style="display:grid;grid-template-columns:180px 1fr;gap:1.25rem;min-height:400px">
+      <div>
+        ${listHtml}
+        <button class="sidebar-action-btn" onclick="addPreset()">+ Add Character</button>
+      </div>
+      <div id="preset-editor-panel">
+        ${activePreset !== null ? presetEditorHtml(activePreset) : '<div style="color:var(--muted);font-style:italic;font-size:.85rem;padding-top:.5rem">Select a character to edit.</div>'}
+      </div>
+    </div>
+  `;
+}
+
+function selectPreset(i) {
+  activeNode = {type:'preset', presetIdx:i};
+  renderCharactersStep();
+}
+
+function presetEditorHtml(idx) {
+  const p = campaign.preset_characters[idx];
+  const t = p.traits;
+  const skills = ['arcana','perception','investigation','insight','nature','history','medicine','religion','stealth','animal_handling','athletics','survival'];
+  const attrs  = ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
+  return `
+    <div class="frow c2">
+      <div class="fld"><label>Character Name</label><input type="text" value="${esc(p.character_name)}" onchange="campaign.preset_characters[${idx}].character_name=this.value;markUnsaved();renderCharactersStep()"></div>
+      <div class="fld"><label>Preset ID</label><input type="text" value="${esc(p.preset_id)}" onchange="campaign.preset_characters[${idx}].preset_id=this.value;markUnsaved()"></div>
+    </div>
+    <div class="frow c2">
+      <div class="fld"><label>Icon (emoji)</label><input type="text" value="${p.icon}" onchange="campaign.preset_characters[${idx}].icon=this.value;markUnsaved();renderCharactersStep()"></div>
+      <div class="fld"><label>Colour</label><input type="color" value="${p.color}" onchange="campaign.preset_characters[${idx}].color=this.value;markUnsaved();renderCharactersStep()"></div>
+    </div>
+    <div class="sec-lbl">Skill Modifiers <span style="font-family:'Cormorant Garamond',serif;font-weight:normal;text-transform:none;font-style:italic;color:var(--muted)">— enter total bonus e.g. 9 for +9</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.75rem">
+      ${skills.map(s=>`
+        <div class="fld">
+          <label>${s.replace(/_/g,' ')}</label>
+          <input type="number" min="-5" max="20" value="${t.skills[s]||0}" onchange="campaign.preset_characters[${idx}].traits.skills['${s}']=+this.value;markUnsaved()">
+        </div>
+      `).join('')}
+    </div>
+    <div class="advanced-toggle" onclick="toggleAdvanced(this,'preset-adv-${idx}')">
+      <span class="arr">▶</span> Ability scores, senses, proficiencies, lore notes
+    </div>
+    <div class="advanced-section" id="preset-adv-${idx}">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.6rem;margin-bottom:.75rem">
+        ${attrs.map(a=>`
+          <div class="fld"><label>${a}</label><input type="number" min="1" max="30" value="${t.attributes[a]||10}" onchange="campaign.preset_characters[${idx}].traits.attributes['${a}']=+this.value;markUnsaved()"></div>
+        `).join('')}
+      </div>
+      <div class="frow c2">
+        <div class="fld"><label>Darkvision (ft)</label><input type="number" min="0" max="300" value="${t.senses?.darkvision||0}" onchange="campaign.preset_characters[${idx}].traits.senses.darkvision=+this.value;markUnsaved()"></div>
+        <div class="fld"><label>System</label><input type="text" value="${esc(p.system||'5e')}" onchange="campaign.preset_characters[${idx}].system=this.value;markUnsaved()"></div>
+      </div>
+      <div class="fld" style="margin-top:.5rem"><label>Proficiencies</label>
+        ${tagWrapHtml('preset-profs-'+idx, t.proficiencies||[], () => { campaign.preset_characters[idx].traits.proficiencies=collectTags('preset-profs-'+idx); markUnsaved(); })}
+      </div>
+      <div class="fld" style="margin-top:.5rem"><label>Languages</label>
+        ${tagWrapHtml('preset-langs-'+idx, t.languages||[], () => { campaign.preset_characters[idx].traits.languages=collectTags('preset-langs-'+idx); markUnsaved(); })}
+      </div>
+      <div class="fld" style="margin-top:.5rem"><label>DM Lore Notes <span style="color:var(--muted);font-weight:normal;text-transform:none;font-style:italic">(never shown to player)</span></label>
+        <textarea style="border-color:#2a1a2a;min-height:68px" onchange="campaign.preset_characters[${idx}].lore_notes=this.value;markUnsaved()">${esc(p.lore_notes||'')}</textarea>
+      </div>
+    </div>
+    <div style="margin-top:.75rem">
+      <button class="add-path-btn" style="background:linear-gradient(135deg,#2a0d0d,#4a1818);border-color:#7a3030;color:#ba7070;width:auto;padding:.35rem .85rem" onclick="deletePreset(${idx})">Delete Character</button>
+    </div>
+  `;
+}
+
+function addPreset() {
+  const idx = campaign.preset_characters.length;
+  campaign.preset_characters.push({
+    preset_id:'preset_'+idx, character_name:'New Character', icon:'⚔️', color:'#8b7355', system:'5e', lore_notes:'',
+    traits:{ skills:{}, attributes:{strength:10,dexterity:10,constitution:10,intelligence:10,wisdom:10,charisma:10}, proficiencies:[], languages:[], senses:{darkvision:0,blindsight:0,tremorsense:0,truesight:0}, custom:{} }
+  });
+  activeNode = {type:'preset', presetIdx:idx};
+  markUnsaved();
+  renderCharactersStep();
+}
+
+function deletePreset(idx) {
+  if (!confirm('Delete this preset character?')) return;
+  campaign.preset_characters.splice(idx, 1);
+  activeNode = null;
+  markUnsaved();
+  renderCharactersStep();
+}
+
+// ════════════════════════════════════════════════
+// STEP 4 — DOMAINS
+// ════════════════════════════════════════════════
+function renderDomainsStep() {
+  const map = campaign.domain_map?.mappings || {};
+  let rows = '';
+  Object.entries(map).forEach(([skill, tags]) => {
+    rows += `<tr>
+      <td>${esc(skill.replace(/_/g,' '))}</td>
+      <td>${Array.isArray(tags)?tags.map(t=>`<span class="dtag">${esc(t)}</span>`).join(''):''}</td>
+    </tr>`;
+  });
+
+  document.getElementById('w-editor').innerHTML = `
+    <div class="ed-title">Skill Domain Map</div>
+    <div class="ed-sub">This table tells the engine which skills contribute toward each element's domain tags.</div>
+
+    <div class="intro-card" style="margin-bottom:1.25rem">
+      <div class="intro-card-title">🗺 What is this?</div>
+      <div class="intro-card-body">
+        When you add domain tags like <strong>arcana</strong> or <strong>stonecutting</strong> to an element, the engine looks up this table to find which character skills contribute.
+        <br><br>
+        The defaults cover standard 5e skills. You only need to edit this if you're using custom skills or a non-5e system.
+      </div>
+    </div>
+
+    <table class="dtable">
+      <thead><tr><th style="width:160px">Skill</th><th>Domain Tags it contributes to</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <div class="warn w" style="margin-top:.75rem"><span class="wdot w"></span>Full editing of domain mappings is coming in a future update. Changes made here are saved with the campaign JSON.</div>
+
+    <div style="margin-top:1.5rem;padding:.9rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-size:.85rem;color:var(--muted2)">Campaign ready. Save your work before running a session.</div>
+      <button class="btn btn-gold" onclick="saveCurrentCampaign()">Save Campaign</button>
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════
+// VALIDATION
+// ════════════════════════════════════════════════
+async function runValidation() {
+  if (!campaign) return;
+  const res = await fetch(`/api/campaigns/${campaign.slug}/validate`);
+  if (!res.ok) return;
+  const data = await res.json();
+  lastWarnings = data.warnings;
+  const badge = document.getElementById('val-badge');
+  const errors = lastWarnings.filter(w=>w.severity==='error');
+  const warns  = lastWarnings.filter(w=>w.severity==='warning');
+  if (errors.length) { badge.className='val-badge has-errors'; badge.textContent=`${errors.length} error${errors.length>1?'s':''}`; }
+  else if (warns.length) { badge.className='val-badge has-warnings'; badge.textContent=`${warns.length} warning${warns.length>1?'s':''}`; }
+  else { badge.className='val-badge ok'; badge.textContent='✓ Valid'; }
+}
+
+function showValidationPanel() {
+  const errors = lastWarnings.filter(w=>w.severity==='error');
+  const warns  = lastWarnings.filter(w=>w.severity==='warning');
+  let html = `<div class="ed-title">Validation Report</div>`;
+  if (errors.length) {
+    html += `<div class="sec-lbl">Errors (${errors.length})</div>`;
+    errors.forEach(w => { html += `<div class="warn e"><span class="wdot e"></span><strong>${esc(w.location)}</strong> — ${esc(w.message)}</div>`; });
+  }
+  if (warns.length) {
+    html += `<div class="sec-lbl">Warnings (${warns.length})</div>`;
+    warns.forEach(w => { html += `<div class="warn w"><span class="wdot w"></span><strong>${esc(w.location)}</strong> — ${esc(w.message)}</div>`; });
+  }
+  if (!lastWarnings.length) html += `<div style="color:var(--green);font-size:.9rem;padding:1rem 0">✓ Campaign is valid. No issues found.</div>`;
+  document.getElementById('w-editor').innerHTML = html;
+}
+
+// ════════════════════════════════════════════════
+// TAG INPUT
+// ════════════════════════════════════════════════
+function tagWrapHtml(wrapId, tags, onChange) {
+  const chips = (tags||[]).map(t => `<span class="chip">${esc(t)}<button class="rm" type="button" onclick="removeChip(this)">×</button></span>`).join('');
+  return `<div class="tag-wrap" id="${wrapId}" onclick="focusTagInput(this)">${chips}<input class="chip-input" placeholder="type + Enter…" onkeydown="handleTagKey(event,'${wrapId}')"></div>`;
+}
+
+function focusTagInput(wrap) { wrap.querySelector('.chip-input')?.focus(); }
+
+function handleTagKey(e, wrapId) {
+  if (e.key==='Enter'||e.key===',') {
+    e.preventDefault();
+    const input = e.target;
+    const val = input.value.trim().replace(/,/g,'');
+    if (!val) return;
+    const wrap = document.getElementById(wrapId);
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.innerHTML = `${esc(val)}<button class="rm" type="button" onclick="removeChip(this)">×</button>`;
+    wrap.insertBefore(chip, input);
+    input.value = '';
+    markUnsaved();
+  }
+}
+
+function removeChip(btn) { btn.parentElement.remove(); markUnsaved(); }
+
+function collectTags(wrapId) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return [];
+  return [...wrap.querySelectorAll('.chip')].map(c => c.childNodes[0].textContent.trim());
+}
+
+function attachTagListeners(wrapId, cb) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  const input = wrap.querySelector('.chip-input');
+  if (input) {
+    input.onkeydown = (e) => {
+      if (e.key==='Enter'||e.key===',') {
+        e.preventDefault();
+        const val = input.value.trim().replace(/,/g,'');
+        if (!val) return;
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.innerHTML = `${esc(val)}<button class="rm" type="button" onclick="removeChip(this)">×</button>`;
+        wrap.insertBefore(chip, input);
+        input.value = '';
+        cb();
+      }
+    };
+  }
+}
+
+// ════════════════════════════════════════════════
+// DOMAIN DEFAULTS
+// ════════════════════════════════════════════════
+function defaultDomainMappings() {
+  return {
+    arcana:         ['arcana','magic','necrotic','undead','fey','planar'],
+    investigation:  ['investigation','structural','hidden','mechanical'],
+    perception:     ['perception','ambush','concealment','weather'],
+    insight:        ['insight','deception','emotion','motive'],
+    nature:         ['nature','plants','animals','weather','fey'],
+    history:        ['history','architecture','battles','nobility'],
+    medicine:       ['medicine','poison','disease','undead'],
+    religion:       ['religion','undead','celestial','fiend','necrotic'],
+    stealth:        ['stealth','ambush','concealment'],
+    animal_handling:['animal_handling','animals','beast'],
+    athletics:      ['athletics','structural','climbing'],
+    survival:       ['survival','plants','animals','weather','tracking'],
+    stonecutting:   ['stonecutting','architecture','structural','dwarf'],
+    thieves_tools:  ['thieves_tools','mechanical','hidden','locks'],
+  };
+}
+
+// ════════════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════════════
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function slugify(name) {
+  return String(name).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+}
+function fmtDate(iso) {
+  try { return new Date(iso).toLocaleDateString(); } catch { return ''; }
+}
+function showErr(el, msg) { el.textContent=msg; el.style.display='block'; }
+function typeColor(t) {
+  return {VITAL:'#5aba50',TRAP:'#c05050',OPTIONAL:'#c9a55a',REACTIVE:'#9f6a9f',EASTER_EGG:'#7a5a9f',BREADCRUMB:'#5a9f9f'}[t]||'#8a7055';
+}
+
+// ════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════
+(async function init() {
+  await loadManager();
+  const params = new URLSearchParams(window.location.search);
+  const slug = params.get('slug');
+  if (slug) await openCampaign(slug);
+})();
+</script>
+</body>
+</html>

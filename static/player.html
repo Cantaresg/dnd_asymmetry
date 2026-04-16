@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 135%; }
+
+  body {
+    background: #0d0b08;
+    color: #e8dcc8;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  .status-bar {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #3a3228;
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .dot.live { background: #5aba50; box-shadow: 0 0 6px #5aba5088; }
+
+  .status-text {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: #5a4e3a;
+    text-transform: uppercase;
+  }
+
+  /* Character banner */
+  #char-banner {
+    width: 100%;
+    max-width: 440px;
+    background: #13110d;
+    border: 1px solid #3a2e1e;
+    border-radius: 4px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  #char-icon { font-size: 2.5rem; }
+
+  .char-details { flex: 1; }
+
+  #char-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.15rem;
+    color: #c9a55a;
+    letter-spacing: 0.06em;
+  }
+
+  #player-name-display {
+    font-style: italic;
+    color: #5a4e3a;
+    font-size: 0.9rem;
+    margin-top: 0.15rem;
+  }
+
+  /* Perception cards — placeholder for M2 */
+  #perception-area {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .waiting-msg {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #3a2e1e;
+    font-style: italic;
+    font-size: 1.05rem;
+    line-height: 1.6;
+  }
+
+  .waiting-msg .rune {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 1rem;
+    filter: drop-shadow(0 0 8px #3a2e1e);
+  }
+
+  /* Perception card (M2 will populate these) */
+  .perception-card {
+    background: #13110d;
+    border: 1px solid #3a2e1e;
+    border-radius: 4px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .perception-card .element-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: #5a4e3a;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .perception-card .element-text {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: #c8b890;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="status-bar">
+  <div class="dot" id="conn-dot"></div>
+  <span class="status-text" id="conn-status">Connecting…</span>
+</div>
+
+<div id="char-banner" style="display:none">
+  <div id="char-icon">⚔️</div>
+  <div class="char-details">
+    <div id="char-name">—</div>
+    <div id="player-name-display">—</div>
+  </div>
+</div>
+
+<div id="perception-area">
+  <div class="waiting-msg">
+    <span class="rune">◈</span>
+    Waiting for the DM to begin the scene…
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const sessionId = window.location.pathname.split('/')[2];
+const playerId = params.get('pid');
+
+let characterData = null;
+
+const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+let ws;
+
+function connect() {
+  ws = new WebSocket(`${proto}://${location.host}/ws/player/${sessionId}`);
+
+  ws.onopen = () => {
+    document.getElementById('conn-dot').classList.add('live');
+    document.getElementById('conn-status').textContent = 'Connected';
+  };
+
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    handleMessage(msg);
+  };
+
+  ws.onclose = () => {
+    document.getElementById('conn-dot').classList.remove('live');
+    document.getElementById('conn-status').textContent = 'Reconnecting…';
+    setTimeout(connect, 2000);
+  };
+}
+
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'connected':
+      // If the page was loaded after character submission, request state
+      break;
+
+    case 'character_confirmed':
+      showCharacter(msg.character);
+      break;
+
+    // M2: perception events will arrive here
+    case 'perception':
+      addPerceptionCard(msg);
+      break;
+
+    case 'beat_advance':
+      // M2: handle new passive wave
+      break;
+  }
+}
+
+function showCharacter(char) {
+  characterData = char;
+  document.getElementById('char-icon').textContent = char.icon || '⚔️';
+  document.getElementById('char-name').textContent = char.character_name;
+  document.getElementById('player-name-display').textContent = `Playing as ${char.player_name}`;
+
+  const banner = document.getElementById('char-banner');
+  banner.style.display = 'flex';
+  banner.style.borderLeftColor = char.color || '#8b7355';
+  banner.style.borderLeftWidth = '3px';
+}
+
+function addPerceptionCard(msg) {
+  const area = document.getElementById('perception-area');
+  // Remove waiting message on first card
+  const waiting = area.querySelector('.waiting-msg');
+  if (waiting) waiting.remove();
+
+  const card = document.createElement('div');
+  card.className = 'perception-card';
+  card.innerHTML = `
+    <div class="element-label">${escHtml(msg.element_id || 'Observation')}</div>
+    <div class="element-text">${escHtml(msg.text || '')}</div>
+  `;
+  area.appendChild(card);
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Try to load character info from session storage (set during join)
+const storedChar = sessionStorage.getItem('character');
+if (storedChar) {
+  try { showCharacter(JSON.parse(storedChar)); } catch (_) {}
+}
+
+connect();
+</script>
+</body>
+</html>

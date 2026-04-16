@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Start Session — Asymmetric RPG Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 135%; }
+
+  body {
+    background: #0d0b08;
+    color: #e8dcc8;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  /* Back nav */
+  .back-nav {
+    position: fixed;
+    top: 1rem;
+    left: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    text-decoration: none;
+    font-family: 'Cinzel', serif;
+    font-size: .62rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #5a4e3a;
+    transition: color .2s;
+  }
+  .back-nav:hover { color: #c9a55a; }
+
+  .sigil {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    filter: drop-shadow(0 0 12px #a07840);
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    letter-spacing: .12em;
+    color: #c9a55a;
+    text-shadow: 0 0 20px #a07840aa;
+    margin-bottom: .4rem;
+  }
+
+  .subtitle {
+    font-style: italic;
+    color: #8a7055;
+    margin-bottom: 3rem;
+    font-size: 1.1rem;
+  }
+
+  .card {
+    background: #15120e;
+    border: 1px solid #3a2e1e;
+    border-radius: 4px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  label {
+    font-family: 'Cinzel', serif;
+    font-size: .75rem;
+    letter-spacing: .1em;
+    color: #8a7055;
+    display: block;
+    margin-bottom: .5rem;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], select {
+    width: 100%;
+    background: #0d0b08;
+    border: 1px solid #3a2e1e;
+    border-radius: 3px;
+    color: #e8dcc8;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.15rem;
+    padding: .7rem 1rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  input[type="text"]:focus, select:focus { border-color: #c9a55a; }
+  input[type="text"]::placeholder { color: #4a3e2e; }
+  select { cursor: pointer; }
+  select option { background: #15120e; }
+
+  .field { margin-bottom: 1.25rem; }
+
+  /* Campaign selector */
+  .campaign-field { margin-bottom: 1.5rem; }
+
+  .campaign-loaded {
+    background: #0d2010;
+    border: 1px solid #2a4a18;
+    border-radius: 3px;
+    padding: .55rem .85rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-top: .5rem;
+  }
+  .campaign-loaded-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #5aba50;
+    flex-shrink: 0;
+  }
+  .campaign-loaded-name {
+    font-family: 'Cinzel', serif;
+    font-size: .75rem;
+    color: #8aba80;
+    letter-spacing: .05em;
+  }
+  .campaign-clear {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: #5a8a55;
+    font-size: .72rem;
+    cursor: pointer;
+    font-style: italic;
+    transition: color .15s;
+  }
+  .campaign-clear:hover { color: #c05050; }
+
+  button {
+    margin-top: 1.5rem;
+    width: 100%;
+    background: linear-gradient(135deg, #3a2a10, #5a3e18);
+    border: 1px solid #c9a55a;
+    border-radius: 3px;
+    color: #c9a55a;
+    font-family: 'Cinzel', serif;
+    font-size: .9rem;
+    letter-spacing: .15em;
+    padding: .85rem;
+    cursor: pointer;
+    transition: background .2s, box-shadow .2s;
+    text-transform: uppercase;
+  }
+
+  button:hover {
+    background: linear-gradient(135deg, #5a3e18, #7a5520);
+    box-shadow: 0 0 16px #c9a55a44;
+  }
+  button:disabled { opacity: .4; cursor: default; }
+
+  /* QR section */
+  #qr-section { display: none; margin-top: 2rem; text-align: center; }
+
+  #qr-section h2 {
+    font-family: 'Cinzel', serif;
+    font-size: .85rem;
+    letter-spacing: .12em;
+    color: #8a7055;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  #qr-img {
+    border: 3px solid #3a2e1e;
+    border-radius: 4px;
+    width: 180px;
+    height: 180px;
+    image-rendering: pixelated;
+  }
+
+  #join-url {
+    margin-top: .8rem;
+    font-size: .85rem;
+    color: #5a7055;
+    word-break: break-all;
+  }
+
+  #campaign-note {
+    margin-top: .5rem;
+    font-size: .8rem;
+    color: #5a8a55;
+    font-style: italic;
+  }
+
+  #open-dm-btn {
+    margin-top: 1rem;
+    background: linear-gradient(135deg, #0d2010, #1a3a18);
+    border-color: #5a9055;
+    color: #7aba70;
+  }
+  #open-dm-btn:hover { box-shadow: 0 0 16px #5a905544; }
+
+  .error { color: #c05050; font-size: .9rem; margin-top: .75rem; font-style: italic; }
+
+  .divider {
+    border: none;
+    border-top: 1px solid #2a2018;
+    margin: 1.5rem 0;
+  }
+
+  .or-label {
+    text-align: center;
+    font-style: italic;
+    color: #3a2e1e;
+    font-size: .85rem;
+    margin: -.75rem 0 0;
+    position: relative;
+    top: -1px;
+    background: #15120e;
+    padding: 0 .75rem;
+    display: inline-block;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+</style>
+</head>
+<body>
+
+<a class="back-nav" href="/hub">← DM Hub</a>
+
+<div class="sigil">⚗</div>
+<h1>Open Session</h1>
+<p class="subtitle">Ready the table</p>
+
+<div class="card">
+  <div class="field">
+    <label for="session-name">Session Name</label>
+    <input type="text" id="session-name" placeholder="e.g. The Dreaming Gate" maxlength="60">
+  </div>
+
+  <div class="campaign-field">
+    <label>Campaign</label>
+    <select id="campaign-select" onchange="onCampaignSelect()">
+      <option value="">— No campaign (freeform session) —</option>
+    </select>
+    <div id="campaign-loaded-banner" style="display:none" class="campaign-loaded">
+      <div class="campaign-loaded-dot"></div>
+      <span class="campaign-loaded-name" id="campaign-loaded-name"></span>
+      <button class="campaign-clear" type="button" onclick="clearCampaign()">clear</button>
+    </div>
+  </div>
+
+  <button id="start-btn" onclick="startSession()">Open the Session</button>
+  <div id="error-msg" class="error" style="display:none"></div>
+
+  <div id="qr-section">
+    <h2>Players scan to join</h2>
+    <img id="qr-img" src="" alt="QR code">
+    <div id="join-url"></div>
+    <div id="campaign-note"></div>
+    <button id="open-dm-btn" onclick="openDMConsole()">Open DM Console →</button>
+  </div>
+</div>
+
+<script>
+let currentSessionId = null;
+let selectedCampaignSlug = '';
+
+// Read ?campaign= from URL and pre-select it
+(async function init() {
+  await loadCampaignOptions();
+  const params = new URLSearchParams(window.location.search);
+  const preSlug = params.get('campaign');
+  if (preSlug) {
+    const sel = document.getElementById('campaign-select');
+    sel.value = preSlug;
+    if (sel.value === preSlug) {
+      onCampaignSelect();
+    }
+  }
+})();
+
+async function loadCampaignOptions() {
+  try {
+    const res = await fetch('/api/campaigns');
+    if (!res.ok) return;
+    const data = await res.json();
+    const sel = document.getElementById('campaign-select');
+    (data.campaigns || []).forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.slug;
+      opt.textContent = c.name + ' (' + c.scene_count + ' scenes)';
+      sel.appendChild(opt);
+    });
+  } catch { /* server not ready */ }
+}
+
+function onCampaignSelect() {
+  const sel = document.getElementById('campaign-select');
+  selectedCampaignSlug = sel.value;
+  const banner = document.getElementById('campaign-loaded-banner');
+  const label  = document.getElementById('campaign-loaded-name');
+  if (selectedCampaignSlug) {
+    const txt = sel.options[sel.selectedIndex].text;
+    label.textContent = txt;
+    banner.style.display = 'flex';
+    // Auto-fill session name with campaign name if blank
+    const nameInput = document.getElementById('session-name');
+    if (!nameInput.value.trim()) {
+      nameInput.value = sel.options[sel.selectedIndex].text.replace(/\s*\(.*\)$/, '');
+    }
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function clearCampaign() {
+  document.getElementById('campaign-select').value = '';
+  selectedCampaignSlug = '';
+  document.getElementById('campaign-loaded-banner').style.display = 'none';
+}
+
+async function startSession() {
+  const name = document.getElementById('session-name').value.trim();
+  if (!name) { showError('Enter a session name.'); return; }
+
+  const btn = document.getElementById('start-btn');
+  btn.disabled = true;
+  btn.textContent = 'Opening…';
+
+  try {
+    const res = await fetch('/api/session/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_name: name,
+        campaign_slug: selectedCampaignSlug || '',
+      }),
+    });
+
+    if (!res.ok) throw new Error('Server error: ' + res.status);
+    const data = await res.json();
+
+    currentSessionId = data.session_id;
+
+    // Record in hub's recent-sessions list
+    try {
+      const sessions = JSON.parse(localStorage.getItem('arpe_recent_sessions') || '[]')
+        .filter(s => s.sessionId !== data.session_id);
+      sessions.unshift({
+        sessionId: data.session_id,
+        sessionName: data.session_name,
+        campaignName: data.campaign || null,
+        ts: Date.now(),
+      });
+      localStorage.setItem('arpe_recent_sessions', JSON.stringify(sessions.slice(0, 5)));
+    } catch (_) {}
+
+    document.getElementById('qr-section').style.display = 'block';
+    document.getElementById('qr-img').src = data.qr_data_url;
+    document.getElementById('join-url').textContent = data.join_url;
+
+    if (data.campaign) {
+      document.getElementById('campaign-note').textContent =
+        'Campaign loaded: ' + data.campaign;
+    }
+
+    btn.textContent = 'Session Open';
+    clearError();
+  } catch (e) {
+    showError(e.message);
+    btn.disabled = false;
+    btn.textContent = 'Open the Session';
+  }
+}
+
+function openDMConsole() {
+  if (currentSessionId) window.location.href = '/dm/' + currentSessionId;
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function clearError() {
+  document.getElementById('error-msg').style.display = 'none';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+{
+  "slug": "dreaming_gate",
+  "name": "Dreaming Gate",
+  "description": "",
+  "acts": [],
+  "scenes": [],
+  "preset_characters": [],
+  "domain_map": {
+    "mappings": {
+      "arcana": [
+        "arcana",
+        "magic",
+        "necrotic",
+        "undead",
+        "fey",
+        "planar"
+      ],
+      "investigation": [
+        "investigation",
+        "structural",
+        "hidden",
+        "mechanical"
+      ],
+      "perception": [
+        "perception",
+        "ambush",
+        "concealment",
+        "weather"
+      ],
+      "insight": [
+        "insight",
+        "deception",
+        "emotion",
+        "motive"
+      ],
+      "nature": [
+        "nature",
+        "plants",
+        "animals",
+        "weather",
+        "fey"
+      ],
+      "history": [
+        "history",
+        "architecture",
+        "battles",
+        "nobility"
+      ],
+      "medicine": [
+        "medicine",
+        "poison",
+        "disease",
+        "undead"
+      ],
+      "religion": [
+        "religion",
+        "undead",
+        "celestial",
+        "fiend",
+        "necrotic"
+      ],
+      "stealth": [
+        "stealth",
+        "ambush",
+        "concealment"
+      ],
+      "animal_handling": [
+        "animal_handling",
+        "animals",
+        "beast"
+      ],
+      "athletics": [
+        "athletics",
+        "structural",
+        "climbing"
+      ],
+      "survival": [
+        "survival",
+        "plants",
+        "animals",
+        "weather",
+        "tracking"
+      ],
+      "stonecutting": [
+        "stonecutting",
+        "architecture",
+        "structural",
+        "dwarf"
+      ],
+      "thieves_tools": [
+        "thieves_tools",
+        "mechanical",
+        "hidden",
+        "locks"
+      ]
+    }
+  },
+  "created_at": "2026-04-14T18:22:36.415367+00:00",
+  "updated_at": "2026-04-14T18:22:36.415367+00:00"
+}

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asymmetric RPG Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 135%; }
+
+  body {
+    background: #0d0b08;
+    color: #e8dcc8;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .sigil {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    filter: drop-shadow(0 0 12px #a07840);
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    letter-spacing: 0.12em;
+    color: #c9a55a;
+    text-shadow: 0 0 20px #a07840aa;
+    margin-bottom: 0.4rem;
+  }
+
+  .subtitle {
+    font-style: italic;
+    color: #8a7055;
+    margin-bottom: 3rem;
+    font-size: 1.1rem;
+  }
+
+  .card {
+    background: #15120e;
+    border: 1px solid #3a2e1e;
+    border-radius: 4px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    color: #8a7055;
+    display: block;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: #0d0b08;
+    border: 1px solid #3a2e1e;
+    border-radius: 3px;
+    color: #e8dcc8;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.15rem;
+    padding: 0.7rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus { border-color: #c9a55a; }
+  input[type="text"]::placeholder { color: #4a3e2e; }
+
+  button {
+    margin-top: 1.5rem;
+    width: 100%;
+    background: linear-gradient(135deg, #3a2a10, #5a3e18);
+    border: 1px solid #c9a55a;
+    border-radius: 3px;
+    color: #c9a55a;
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    letter-spacing: 0.15em;
+    padding: 0.85rem;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+    text-transform: uppercase;
+  }
+
+  button:hover {
+    background: linear-gradient(135deg, #5a3e18, #7a5520);
+    box-shadow: 0 0 16px #c9a55a44;
+  }
+
+  button:disabled { opacity: 0.4; cursor: default; }
+
+  /* QR section */
+  #qr-section { display: none; margin-top: 2rem; text-align: center; }
+
+  #qr-section h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    color: #8a7055;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  #qr-img {
+    border: 3px solid #3a2e1e;
+    border-radius: 4px;
+    width: 180px;
+    height: 180px;
+    image-rendering: pixelated;
+  }
+
+  #join-url {
+    margin-top: 0.8rem;
+    font-size: 0.85rem;
+    color: #5a7055;
+    word-break: break-all;
+  }
+
+  #open-dm-btn {
+    margin-top: 1rem;
+    background: linear-gradient(135deg, #0d2010, #1a3a18);
+    border-color: #5a9055;
+    color: #7aba70;
+  }
+
+  #open-dm-btn:hover { box-shadow: 0 0 16px #5a905544; }
+
+  .error { color: #c05050; font-size: 0.9rem; margin-top: 0.75rem; font-style: italic; }
+</style>
+</head>
+<body>
+
+<div class="sigil">⚗</div>
+<h1>Asymmetric RPG Engine</h1>
+<p class="subtitle">Perception routing for face-to-face play</p>
+
+<div class="card">
+  <label for="session-name">Session Name</label>
+  <input type="text" id="session-name" placeholder="e.g. The Dreaming Gate" maxlength="60">
+
+  <button id="start-btn" onclick="startSession()">Open the Session</button>
+  <div id="error-msg" class="error" style="display:none"></div>
+
+  <div id="qr-section">
+    <h2>Players scan to join</h2>
+    <img id="qr-img" src="" alt="QR code">
+    <div id="join-url"></div>
+    <button id="open-dm-btn" onclick="openDMConsole()">Open DM Console &rarr;</button>
+  </div>
+</div>
+
+<script>
+let currentSessionId = null;
+
+async function startSession() {
+  const name = document.getElementById('session-name').value.trim();
+  if (!name) {
+    showError('Enter a session name.');
+    return;
+  }
+
+  const btn = document.getElementById('start-btn');
+  btn.disabled = true;
+  btn.textContent = 'Opening…';
+
+  try {
+    const res = await fetch('/api/session/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_name: name }),
+    });
+
+    if (!res.ok) throw new Error(`Server error: ${res.status}`);
+    const data = await res.json();
+
+    currentSessionId = data.session_id;
+
+    document.getElementById('qr-section').style.display = 'block';
+    document.getElementById('qr-img').src = data.qr_data_url;
+    document.getElementById('join-url').textContent = data.join_url;
+    btn.textContent = 'Session Open';
+    clearError();
+  } catch (e) {
+    showError(e.message);
+    btn.disabled = false;
+    btn.textContent = 'Open the Session';
+  }
+}
+
+function openDMConsole() {
+  if (currentSessionId) window.location.href = `/dm/${currentSessionId}`;
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function clearError() {
+  document.getElementById('error-msg').style.display = 'none';
+}
+</script>
+</body>
+</html>

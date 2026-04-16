@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asymmetric RPG Engine — DM Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 135%; }
+
+:root {
+  --bg:       #0a0908;
+  --surface:  #13110d;
+  --surface2: #1a1712;
+  --border:   #2a2018;
+  --border2:  #3a2e1e;
+  --text:     #e8dcc8;
+  --muted:    #5a4e3a;
+  --muted2:   #8a7055;
+  --gold:     #c9a55a;
+  --gold2:    #8a6a30;
+  --green:    #5aba50;
+  --green2:   #3a7a30;
+  --red:      #c05050;
+  --amber:    #c08030;
+  --teal:     #5a9f9f;
+  --teal2:    #2a6a6a;
+  --purple:   #9f6a9f;
+  --purple2:  #5a2a6a;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+/* LOGIN */
+#screen-login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 400px;
+  animation: fadeUp .4s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.sigil { font-size: 3rem; margin-bottom: 1rem; filter: drop-shadow(0 0 14px #a07840); }
+
+.main-title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.9rem;
+  letter-spacing: .12em;
+  color: var(--gold);
+  text-shadow: 0 0 22px #a07840aa;
+  margin-bottom: .3rem;
+  text-align: center;
+}
+
+.main-sub { font-style: italic; color: var(--muted2); margin-bottom: 2.5rem; font-size: 1rem; text-align: center; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 2rem 2rem 1.5rem;
+  width: 100%;
+}
+
+.field-lbl {
+  font-family: 'Cinzel', serif;
+  font-size: .65rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted2);
+  display: block;
+  margin-bottom: .4rem;
+}
+
+.field-input {
+  width: 100%;
+  background: #0d0b08;
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.05rem;
+  padding: .6rem .85rem;
+  outline: none;
+  transition: border-color .2s;
+  margin-bottom: 1.2rem;
+}
+.field-input:focus { border-color: var(--gold); }
+.field-input::placeholder { color: var(--muted); }
+
+.pin-label-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .4rem; }
+.pin-hint-link { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: .78rem; color: var(--muted); }
+
+.pin-row { display: flex; gap: .55rem; margin-bottom: 1.5rem; }
+
+.pin-digit {
+  width: 52px; height: 52px;
+  background: #0d0b08;
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: 'Cinzel', serif;
+  font-size: 1.4rem;
+  text-align: center;
+  outline: none;
+  transition: border-color .2s;
+  -webkit-text-security: disc;
+}
+.pin-digit:focus { border-color: var(--gold); }
+.pin-digit.filled { border-color: var(--gold2); }
+
+.btn-primary {
+  width: 100%;
+  background: linear-gradient(135deg, #3a2a10, #5a3e18);
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: .88rem;
+  letter-spacing: .15em;
+  padding: .85rem;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: background .2s, box-shadow .2s;
+}
+.btn-primary:hover { background: linear-gradient(135deg, #5a3e18, #7a5520); box-shadow: 0 0 16px #c9a55a44; }
+.btn-primary:disabled { opacity: .4; cursor: default; }
+
+.login-footer { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: 1.1rem; }
+.placeholder-badge {
+  font-family: 'Cinzel', serif;
+  font-size: .5rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .12rem .4rem;
+  border-radius: 2px;
+  background: #2a1a08;
+  color: var(--amber);
+  border: 1px solid #4a3010;
+}
+.login-hint { font-style: italic; color: var(--muted); font-size: .78rem; }
+.err { color: var(--red); font-size: .83rem; font-style: italic; min-height: 1.3em; margin-top: .5rem; text-align: center; }
+
+/* HUB */
+#screen-hub {
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 720px;
+  animation: fadeUp .35s ease both;
+}
+
+.hub-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: .3rem;
+}
+.hub-identity { display: flex; align-items: center; gap: .85rem; }
+.hub-sigil { font-size: 1.8rem; filter: drop-shadow(0 0 8px #a07840); }
+.hub-dm-name { font-family: 'Cinzel', serif; font-size: 1rem; color: var(--gold); letter-spacing: .08em; }
+.hub-dm-role { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: .1rem; }
+
+.logout-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--muted);
+  font-family: 'Cinzel', serif;
+  font-size: .58rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: .28rem .65rem;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+.logout-btn:hover { color: var(--red); border-color: var(--red); }
+
+.hub-greeting { font-style: italic; color: var(--muted2); font-size: .9rem; margin-bottom: 1.5rem; width: 100%; }
+
+/* Strips */
+.strip {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.strip-hdr {
+  font-family: 'Cinzel', serif;
+  font-size: .62rem;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .7rem;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.strip-hdr a { font-size: .55rem; color: var(--muted2); text-decoration: none; transition: color .15s; font-family: 'Cormorant Garamond',serif; font-style: italic; text-transform: none; letter-spacing: normal; }
+.strip-hdr a:hover { color: var(--gold); }
+
+/* Recent sessions */
+.session-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .45rem 0;
+  border-bottom: 1px solid #1a1810;
+}
+.session-row:last-child { border-bottom: none; }
+
+.sess-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green2);
+  flex-shrink: 0;
+}
+.sess-dot.stale { background: var(--muted); }
+
+.sess-info { flex: 1; min-width: 0; }
+.sess-name {
+  font-size: .88rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sess-meta { font-size: .72rem; color: var(--muted); font-style: italic; margin-top: .08rem; }
+
+.sess-btns { display: flex; gap: .4rem; flex-shrink: 0; }
+.sess-btn {
+  font-family: 'Cinzel', serif;
+  font-size: .55rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .2rem .5rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.sess-btn-resume { background: #0d2010; border: 1px solid #3a7a30; color: #7aba70; }
+.sess-btn-resume:hover { color: var(--green); border-color: var(--green); box-shadow: 0 0 8px #5aba5030; }
+.sess-btn-clear  { background: none; border: 1px solid var(--border); color: var(--muted); }
+.sess-btn-clear:hover { color: var(--red); border-color: var(--red); }
+
+/* Campaigns strip */
+.campaign-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .42rem 0;
+  border-bottom: 1px solid #1a1810;
+}
+.campaign-row:last-child { border-bottom: none; }
+.cr-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold2); flex-shrink: 0; }
+.cr-name { flex: 1; font-size: .88rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-meta { font-size: .72rem; color: var(--muted); font-style: italic; white-space: nowrap; }
+.cr-btns { display: flex; gap: .4rem; flex-shrink: 0; }
+.cr-btn {
+  font-family: 'Cinzel', serif;
+  font-size: .55rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .2rem .5rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.cr-btn-run  { background: #0d2010; border: 1px solid #3a7a30; color: #7aba70; }
+.cr-btn-run:hover  { color: var(--green); border-color: var(--green); box-shadow: 0 0 8px #5aba5030; }
+.cr-btn-edit { background: #1a1508; border: 1px solid var(--border2); color: var(--muted2); }
+.cr-btn-edit:hover { color: var(--gold); border-color: var(--gold2); }
+
+.strip-empty { font-style: italic; color: var(--muted); font-size: .85rem; padding: .3rem 0; }
+.strip-error { font-style: italic; color: var(--amber); font-size: .82rem; padding: .3rem 0; }
+
+/* Action grid */
+.hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; width: 100%; }
+
+.hub-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--gold2);
+  border-radius: 4px;
+  padding: 1.2rem 1.4rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  position: relative;
+  transition: border-color .18s, background .18s;
+  text-decoration: none;
+  color: inherit;
+}
+.hub-card:hover { background: var(--surface2); }
+.hub-card.c-green  { border-left-color: var(--green2); }
+.hub-card.c-gold   { border-left-color: var(--gold2); }
+.hub-card.c-teal   { border-left-color: var(--teal2); }
+.hub-card.c-muted  { border-left-color: var(--border2); opacity: .65; cursor: default; }
+.hub-card.c-green:hover  { border-color: var(--green); }
+.hub-card.c-gold:hover   { border-color: var(--gold); }
+.hub-card.c-teal:hover   { border-color: var(--teal); }
+.hub-card.c-muted:hover  { background: var(--surface); border-color: var(--border2); }
+
+.card-icon { font-size: 1.4rem; line-height: 1; margin-bottom: .1rem; }
+.card-title { font-family: 'Cinzel', serif; font-size: .85rem; letter-spacing: .06em; }
+.hub-card.c-green  .card-title { color: #8aba80; }
+.hub-card.c-gold   .card-title { color: var(--gold); }
+.hub-card.c-teal   .card-title { color: #80baba; }
+.hub-card.c-muted  .card-title { color: var(--muted2); }
+.card-desc { font-size: .8rem; color: var(--muted); font-style: italic; line-height: 1.45; }
+
+.card-milestone {
+  position: absolute;
+  top: .6rem; right: .75rem;
+  font-family: 'Cinzel', serif;
+  font-size: .48rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .1rem .38rem;
+  border-radius: 2px;
+}
+.ms-live   { background: #0d2010; border: 1px solid #2a4a18; color: #7aba70; }
+.ms-m2     { background: #1a1508; border: 1px solid #3a3010; color: #9a8a50; }
+.ms-m5     { background: #0d1a1a; border: 1px solid #1a3030; color: #5a9090; }
+.ms-future { background: #1a0d1a; border: 1px solid #2a1a2a; color: #7a5a7a; }
+
+/* Resume modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.75);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 400px;
+  animation: fadeUp .2s ease both;
+}
+.modal-title { font-family: 'Cinzel', serif; font-size: .9rem; color: var(--gold); letter-spacing: .07em; margin-bottom: .5rem; }
+.modal-body { font-size: .9rem; color: var(--muted2); font-style: italic; line-height: 1.55; margin-bottom: 1.25rem; }
+.modal-btns { display: flex; gap: .6rem; }
+.modal-btn {
+  font-family: 'Cinzel', serif;
+  font-size: .65rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: .45rem .9rem;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.modal-btn-primary { background: linear-gradient(135deg,#0d2010,#1a3a18); border: 1px solid #5a9055; color: #7aba70; }
+.modal-btn-primary:hover { box-shadow: 0 0 10px #5aba5040; }
+.modal-btn-cancel  { background: none; border: 1px solid var(--border2); color: var(--muted2); }
+.modal-btn-cancel:hover { color: var(--text); border-color: var(--muted2); }
+
+@media (max-width: 560px) {
+  .hub-grid { grid-template-columns: 1fr; }
+  .main-title { font-size: 1.5rem; }
+  .pin-row { gap: .4rem; }
+  .pin-digit { width: 44px; height: 44px; font-size: 1.2rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login">
+  <div class="sigil">⚗</div>
+  <h1 class="main-title">Asymmetric RPG Engine</h1>
+  <p class="main-sub">Identify yourself, Dungeon Master</p>
+
+  <div class="card">
+    <label class="field-lbl" for="dm-name-input">DM Name</label>
+    <input class="field-input" id="dm-name-input" type="text"
+           placeholder="e.g. Aldric" maxlength="40" autocomplete="off"
+           onkeydown="if(event.key==='Enter')focusPin()">
+
+    <div class="pin-label-row">
+      <label class="field-lbl" style="margin-bottom:0">PIN</label>
+      <span class="pin-hint-link">Default: 1234</span>
+    </div>
+    <div class="pin-row" id="pin-row">
+      <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" pattern="[0-9]" id="p0">
+      <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" pattern="[0-9]" id="p1">
+      <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" pattern="[0-9]" id="p2">
+      <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" pattern="[0-9]" id="p3">
+    </div>
+
+    <button class="btn-primary" id="login-btn" onclick="doLogin()">Enter the Engine</button>
+
+    <div class="login-footer">
+      <span class="placeholder-badge">Placeholder Auth</span>
+      <span class="login-hint">No backend — PIN stored locally only</span>
+    </div>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- HUB -->
+<div id="screen-hub">
+
+  <div class="hub-topbar">
+    <div class="hub-identity">
+      <span class="hub-sigil">⚗</span>
+      <div>
+        <div class="hub-dm-name" id="hub-dm-label">DM Console</div>
+        <div class="hub-dm-role">Dungeon Master · Local Session</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+  </div>
+
+  <p class="hub-greeting" id="hub-greeting">Good session. What will it be tonight?</p>
+
+  <!-- Recent sessions strip -->
+  <div class="strip" id="recent-strip" style="display:none">
+    <div class="strip-hdr">
+      <span>Recent Sessions</span>
+      <a href="#" onclick="clearAllSessions(event)">Clear history</a>
+    </div>
+    <div id="session-rows"></div>
+  </div>
+
+  <!-- Campaign strip -->
+  <div class="strip">
+    <div class="strip-hdr">
+      <span>Your Campaigns</span>
+      <a href="/author">Manage all →</a>
+    </div>
+    <div id="campaign-rows">
+      <div class="strip-empty">Loading…</div>
+    </div>
+  </div>
+
+  <!-- Action grid -->
+  <div class="hub-grid">
+    <div class="hub-card c-green" onclick="window.location.href='/session'">
+      <span class="card-milestone ms-live">Live</span>
+      <div class="card-icon">🎲</div>
+      <div class="card-title">New Session</div>
+      <div class="card-desc">Open a session, pick a campaign, and generate the player QR code.</div>
+    </div>
+
+    <div class="hub-card c-gold" onclick="window.location.href='/author'">
+      <span class="card-milestone ms-m2">M2</span>
+      <div class="card-icon">✍</div>
+      <div class="card-title">Author Campaign</div>
+      <div class="card-desc">Build or edit campaigns with the guided authoring tools.</div>
+    </div>
+
+    <div class="hub-card c-teal" onclick="showComingSoon('Manage Assets','M5')">
+      <span class="card-milestone ms-m5">M5</span>
+      <div class="card-icon">🗺</div>
+      <div class="card-title">Manage Assets</div>
+      <div class="card-desc">Upload scene images, annotated maps, and SVG overlays per campaign.</div>
+    </div>
+
+    <div class="hub-card c-muted">
+      <span class="card-milestone ms-future">Future</span>
+      <div class="card-icon">⚙</div>
+      <div class="card-title">Settings</div>
+      <div class="card-desc">API key, virtual dice toggle, DM profile, and system preferences.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Resume modal -->
+<div class="modal-overlay" id="resume-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="resume-modal-title">Resume Session</div>
+    <div class="modal-body" id="resume-modal-body"></div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-primary" id="resume-modal-confirm">Open DM Console →</button>
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──
+const DEFAULT_PIN   = '1234';
+const PROFILE_KEY   = 'arpe_dm_profile';
+const SESSIONS_KEY  = 'arpe_recent_sessions';
+const MAX_RECENT    = 5;
+
+// ── PROFILE ──
+function getProfile() {
+  try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch { return null; }
+}
+function setProfile(name) {
+  localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, ts: Date.now() }));
+}
+function clearProfile() { localStorage.removeItem(PROFILE_KEY); }
+
+// ── RECENT SESSIONS ──
+function getRecentSessions() {
+  try { return JSON.parse(localStorage.getItem(SESSIONS_KEY) || '[]'); } catch { return []; }
+}
+
+function recordSession(sessionId, sessionName, campaignName) {
+  const sessions = getRecentSessions().filter(s => s.sessionId !== sessionId);
+  sessions.unshift({
+    sessionId,
+    sessionName,
+    campaignName: campaignName || null,
+    ts: Date.now(),
+  });
+  localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions.slice(0, MAX_RECENT)));
+}
+
+function removeSession(sessionId) {
+  const sessions = getRecentSessions().filter(s => s.sessionId !== sessionId);
+  localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+  renderRecentSessions();
+}
+
+function clearAllSessions(e) {
+  e.preventDefault();
+  localStorage.removeItem(SESSIONS_KEY);
+  renderRecentSessions();
+}
+
+// expose globally so session.html can record on creation
+window.recordSession = recordSession;
+
+function renderRecentSessions() {
+  const sessions = getRecentSessions();
+  const strip = document.getElementById('recent-strip');
+  const container = document.getElementById('session-rows');
+
+  if (!sessions.length) {
+    strip.style.display = 'none';
+    return;
+  }
+
+  strip.style.display = 'block';
+  const now = Date.now();
+
+  container.innerHTML = sessions.map(s => {
+    const age = now - s.ts;
+    const fresh = age < 4 * 3600 * 1000; // < 4 hours = probably still running
+    const ageTxt = fmtAge(age);
+    const campaign = s.campaignName ? ` · ${esc(s.campaignName)}` : '';
+    return `
+      <div class="session-row">
+        <div class="sess-dot ${fresh ? '' : 'stale'}" title="${fresh ? 'Possibly still active' : 'Older session'}"></div>
+        <div class="sess-info">
+          <div class="sess-name">${esc(s.sessionName)}</div>
+          <div class="sess-meta">${ageTxt}${campaign} · ID: ${s.sessionId}</div>
+        </div>
+        <div class="sess-btns">
+          <button class="sess-btn sess-btn-resume" onclick="tryResume('${s.sessionId}','${esc(s.sessionName)}','${esc(s.campaignName||'')}')">Resume →</button>
+          <button class="sess-btn sess-btn-clear"  onclick="removeSession('${s.sessionId}')">×</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function tryResume(sessionId, sessionName, campaignName) {
+  // Ping the server to see if session still exists
+  let alive = false;
+  try {
+    const res = await fetch(`/api/session/${sessionId}/players`);
+    alive = res.ok;
+  } catch { alive = false; }
+
+  const modal = document.getElementById('resume-modal');
+  const title = document.getElementById('resume-modal-title');
+  const body  = document.getElementById('resume-modal-body');
+  const btn   = document.getElementById('resume-modal-confirm');
+
+  if (alive) {
+    title.textContent = 'Rejoin Session';
+    body.innerHTML = `<strong style="color:var(--gold)">${esc(sessionName)}</strong> is still running on the server.${campaignName ? '<br>Campaign: ' + esc(campaignName) : ''}<br><br>Open the DM console to rejoin.`;
+    btn.textContent = 'Open DM Console →';
+    btn.onclick = () => { window.location.href = `/dm/${sessionId}`; };
+  } else {
+    title.textContent = 'Session Ended';
+    body.innerHTML = `<strong style="color:var(--muted2)">${esc(sessionName)}</strong> is no longer active on the server — it was closed or the server restarted.<br><br>You can start a new session instead.`;
+    btn.textContent = 'Start New Session →';
+    btn.onclick = () => {
+      closeModal();
+      window.location.href = campaignName
+        ? `/session?campaign=${encodeURIComponent(campaignName)}`
+        : '/session';
+    };
+  }
+
+  modal.classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('resume-modal').classList.remove('show');
+}
+
+document.getElementById('resume-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ── PIN SETUP ──
+function setupPin() {
+  const digits = [0,1,2,3].map(i => document.getElementById('p'+i));
+  digits.forEach((d, i) => {
+    d.addEventListener('input', () => {
+      d.value = d.value.replace(/\D/g,'').slice(-1);
+      d.classList.toggle('filled', d.value !== '');
+      if (d.value && i < 3) digits[i+1].focus();
+      if (i === 3 && d.value) doLogin();
+    });
+    d.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !d.value && i > 0) {
+        digits[i-1].value = '';
+        digits[i-1].classList.remove('filled');
+        digits[i-1].focus();
+      }
+    });
+  });
+}
+
+function focusPin() { document.getElementById('p0').focus(); }
+
+function clearPin() {
+  [0,1,2,3].forEach(i => {
+    const d = document.getElementById('p'+i);
+    d.value = '';
+    d.classList.remove('filled');
+  });
+  document.getElementById('p0').focus();
+}
+
+// ── LOGIN / LOGOUT ──
+function doLogin() {
+  const name = document.getElementById('dm-name-input').value.trim();
+  const pin  = [0,1,2,3].map(i => document.getElementById('p'+i).value).join('');
+  const err  = document.getElementById('login-err');
+  err.textContent = '';
+  if (!name) { err.textContent = 'Enter your DM name.'; return; }
+  if (pin.length < 4) { err.textContent = 'Enter all four PIN digits.'; return; }
+  if (pin !== DEFAULT_PIN) { err.textContent = 'Incorrect PIN.'; clearPin(); return; }
+  setProfile(name);
+  showHub(name);
+}
+
+function doLogout() { clearProfile(); showLogin(); }
+
+// ── SCREEN SWITCHING ──
+function showLogin() {
+  document.getElementById('screen-login').style.display = 'flex';
+  document.getElementById('screen-hub').style.display   = 'none';
+  document.getElementById('login-err').textContent = '';
+  clearPin();
+  document.getElementById('dm-name-input').value = '';
+  setTimeout(() => document.getElementById('dm-name-input').focus(), 60);
+}
+
+function showHub(name) {
+  document.getElementById('screen-login').style.display = 'none';
+  document.getElementById('screen-hub').style.display   = 'flex';
+  document.getElementById('hub-dm-label').textContent   = name + ' — DM';
+  const hour = new Date().getHours();
+  const tod  = hour < 12 ? 'Good morning' : hour < 18 ? 'Good session' : 'Good evening';
+  document.getElementById('hub-greeting').textContent = `${tod}, ${name}. What will it be tonight?`;
+  renderRecentSessions();
+  loadCampaigns();
+}
+
+// ── CAMPAIGNS ──
+async function loadCampaigns() {
+  const container = document.getElementById('campaign-rows');
+  try {
+    const res = await fetch('/api/campaigns');
+    if (!res.ok) throw new Error('server');
+    const data = await res.json();
+    const list = data.campaigns || [];
+
+    if (!list.length) {
+      container.innerHTML = '<div class="strip-empty">No campaigns yet — use <em>Author Campaign</em> to create one.</div>';
+      return;
+    }
+
+    container.innerHTML = list.map(c => `
+      <div class="campaign-row">
+        <div class="cr-dot"></div>
+        <span class="cr-name">${esc(c.name)}</span>
+        <span class="cr-meta">${c.scene_count} scene${c.scene_count !== 1 ? 's' : ''}${c.updated_at ? ' · ' + fmtDate(c.updated_at) : ''}</span>
+        <div class="cr-btns">
+          <button class="cr-btn cr-btn-run"  onclick="runCampaign('${esc(c.slug)}')">Run →</button>
+          <button class="cr-btn cr-btn-edit" onclick="editCampaign('${esc(c.slug)}')">Edit</button>
+        </div>
+      </div>
+    `).join('');
+  } catch {
+    container.innerHTML = '<div class="strip-error">Could not reach server — is the engine running on port 8000?</div>';
+  }
+}
+
+function runCampaign(slug) { window.location.href = '/session?campaign=' + encodeURIComponent(slug); }
+function editCampaign(slug) { window.location.href = '/author?slug=' + encodeURIComponent(slug); }
+
+// ── HELPERS ──
+function showComingSoon(f, m) { alert(`${f} is coming in ${m}.\nThis card is a placeholder.`); }
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtDate(iso) {
+  try { return new Date(iso).toLocaleDateString(undefined, {month:'short', day:'numeric'}); } catch { return ''; }
+}
+
+function fmtAge(ms) {
+  const m = Math.floor(ms / 60000);
+  if (m < 2)  return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h/24)}d ago`;
+}
+
+// ── INIT ──
+setupPin();
+const profile = getProfile();
+if (profile && profile.name) {
+  showHub(profile.name);
+} else {
+  showLogin();
+}
+</script>
+</body>
+</html>
