@@ -4,6 +4,7 @@ Manages player connections, WebSocket hubs, and session lifecycle.
 """
 from __future__ import annotations
 import uuid
+import time
 from typing import Optional
 from fastapi import WebSocket
 from engine.schemas.character import CharacterSheet
@@ -63,6 +64,11 @@ class GameSession:
         self.active_scene = None      # populated in M2
         self.current_beat: int = 0
         self.log: list[str] = []      # session event log, DM-facing
+        self.stacked_challenges: dict[str, dict] = {}
+        self.stacked_tokens: dict[str, dict] = {}
+        self.speech_log: list[dict] = []
+        self.speech_seq: int = 0
+        self.speech_buffers: dict[str, dict] = {}  # source_key -> rolling PCM+meta
 
     def add_player(self, player_id: str, websocket: WebSocket) -> PlayerConnection:
         conn = PlayerConnection(player_id, websocket)
@@ -94,6 +100,13 @@ class GameSession:
         for conn in list(self.players.values()):
             await conn.send(message)
 
+    async def send_to_player(self, player_id: str, message: dict) -> bool:
+        conn = self.players.get(player_id)
+        if not conn:
+            return False
+        await conn.send(message)
+        return True
+
     async def notify_dm(self, message: dict) -> None:
         if self.dm:
             await self.dm.send(message)
@@ -116,6 +129,51 @@ class GameSession:
         entry = f"[{datetime.now().strftime('%H:%M:%S')}] {message}"
         self.log.append(entry)
         print(entry)  # echo to server stdout during development
+
+    def source_display_name(self, source_type: str, source_id: str) -> str:
+        if source_type == "dm":
+            return "DM"
+        conn = self.players.get(source_id)
+        if not conn:
+            return f"Player {source_id[:8]}"
+        if conn.character:
+            return conn.character.player_name or conn.display_name
+        return conn.display_name
+
+    def add_speech_entry(
+        self,
+        *,
+        source_type: str,
+        source_id: str,
+        ts_start_ms: int,
+        ts_end_ms: int,
+        raw_text: str,
+        clean_text: str,
+        confidence: float,
+        status: str = "final",
+    ) -> dict:
+        self.speech_seq += 1
+        entry = {
+            "id": self.speech_seq,
+            "ts_start": ts_start_ms,
+            "ts_end": ts_end_ms,
+            "source_type": source_type,
+            "source_id": source_id,
+            "display_name": self.source_display_name(source_type, source_id),
+            "raw_text": raw_text,
+            "clean_text": clean_text,
+            "confidence": confidence,
+            "status": status,
+            "created_at": int(time.time() * 1000),
+        }
+        self.speech_log.append(entry)
+        # Keep bounded memory usage.
+        if len(self.speech_log) > 2000:
+            self.speech_log = self.speech_log[-1500:]
+        return entry
+
+    def speech_log_since(self, last_id: int = 0) -> list[dict]:
+        return [x for x in self.speech_log if int(x.get("id", 0)) > int(last_id or 0)]
 
 
 class SessionManager:

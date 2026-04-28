@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 
 ElementType = Literal["VITAL", "OPTIONAL", "TRAP", "REACTIVE", "EASTER_EGG", "BREADCRUMB"]
 TriggerType = Literal["IMMEDIATE", "PASSIVE", "ACTIVE", "COLLABORATIVE", "REACTIVE"]
+PassiveConditionKind = Literal["numeric", "passive_skill", "boolean"]
+ConditionOp = Literal[">=", ">", "==", "<", "<=", "is", "is_not"]
 
 
 class FalseTier(BaseModel):
@@ -20,6 +22,8 @@ class FalseTier(BaseModel):
     min_score: int
     max_score: int
     text: str
+    image_url: Optional[str] = None
+    # optional image shown with false text (e.g. quick author upload)
 
 
 class UnlockPath(BaseModel):
@@ -45,6 +49,22 @@ class UnlockPath(BaseModel):
     collaborative_prereq_elements: list[str] = Field(default_factory=list)
 
 
+class PassiveCondition(BaseModel):
+    """Typed passive gate condition used by the M2 authoring experiments."""
+    kind: PassiveConditionKind = "numeric"
+    field: str
+    op: ConditionOp
+    value: int | float | bool | str
+    tier: Optional[int] = None
+
+
+class ActiveCondition(BaseModel):
+    """Typed active roll condition (skill/stat + DC)."""
+    roll_field: str
+    dc: int
+    tier: Optional[int] = None
+
+
 class SceneElement(BaseModel):
     """
     A single perceivable detail within a scene.
@@ -53,6 +73,9 @@ class SceneElement(BaseModel):
     Tier 0 = invisible (score below first threshold).
     """
     element_id: str
+    element_description: str = ""
+    # DM-facing: what this element is (not shown to players as-is; guides authoring).
+
     element_type: ElementType
     trigger_type: TriggerType
 
@@ -72,6 +95,8 @@ class SceneElement(BaseModel):
     tier_texts: list[str] = Field(default_factory=list)
     # index 0 = tier 1, index 1 = tier 2, index 2 = tier 3
     # must have exactly 3 entries
+    tier_image_urls: list[str] = Field(default_factory=list)
+    # optional image URL per tier, same indexing as tier_texts
 
     false_tier: Optional[FalseTier] = None
     # only valid for TRAP elements
@@ -86,6 +111,12 @@ class SceneElement(BaseModel):
     # REACTIVE / EASTER_EGG: the action string(s) that trigger this element
     trigger_actions: list[str] = Field(default_factory=list)
     # e.g. ["examine throne", "touch mosaic", "smell air"]
+
+    # ACTIVE: free-form roll threshold conditions authored by DM
+    trigger_conditions: list[str] = Field(default_factory=list)
+    # e.g. ["history > +1", "investigation >= 14"]
+    passive_conditions: list[PassiveCondition] = Field(default_factory=list)
+    active_conditions: list[ActiveCondition] = Field(default_factory=list)
 
     # BREADCRUMB: the future scene + element this crumb points toward
     breadcrumb_scene_id: Optional[str] = None

@@ -18,7 +18,12 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from engine.schemas.character import CharacterTraits
+from engine.schemas.character import (
+    CharacterTraits,
+    Dnd5eCharacterData,
+    Pathfinder2eCharacterData,
+    RulesetId,
+)
 from engine.schemas.scene import Scene
 
 
@@ -38,14 +43,39 @@ class PresetCharacter(BaseModel):
     """
     A ready-made character the DM authors so players can select on join.
     Full stats are stored here; only name + icon are sent to the join page.
+
+    ``ruleset`` + optional ``dnd5e`` / ``pathfinder2e`` hold structured TTRPG identity;
+    ``traits`` remains the normalized numbers the engine uses for perception.
     """
     preset_id: str                          # filesystem-safe slug, e.g. "mira_ashveil"
     character_name: str
     icon: str = "⚔️"
     color: str = "#8b7355"
-    system: str = "5e"
+    system: str = "5e"                      # display / loose label (e.g. "5e", "pathfinder2e")
+    ruleset: RulesetId = "generic"
+    dnd5e: Optional[Dnd5eCharacterData] = None
+    pathfinder2e: Optional[Pathfinder2eCharacterData] = None
     traits: CharacterTraits = Field(default_factory=CharacterTraits)
     lore_notes: str = ""                    # DM-only; never transmitted to players
+
+    @classmethod
+    def random_dnd5e(
+        cls,
+        preset_id: Optional[str] = None,
+        *,
+        class_key: Optional[str] = None,
+        strict_primary: bool = True,
+        primary_minimum: int = 15,
+    ) -> PresetCharacter:
+        """Random test preset; see ``engine.character_random.random_dnd5e_preset``."""
+        from engine.character_random import random_dnd5e_preset
+
+        return random_dnd5e_preset(
+            preset_id,
+            class_key=class_key,
+            strict_primary=strict_primary,
+            primary_minimum=primary_minimum,
+        )
 
 
 class SkillDomainMap(BaseModel):
@@ -179,17 +209,81 @@ def validate_campaign(campaign: Campaign) -> list[ValidationWarning]:
                     ),
                 ))
 
-            # Warning: blank tier texts
+            # Warning: blank tier reveals (no text and no image URL)
+            tier_images = list(getattr(elem, "tier_image_urls", []) or [])
             for i, text in enumerate(elem.tier_texts):
-                if not text.strip():
+                image_url = tier_images[i] if i < len(tier_images) else ""
+                if not text.strip() and not str(image_url).strip():
                     warnings.append(ValidationWarning(
                         severity="warning",
                         location=loc,
                         message=(
-                            f"Element '{elem.element_id}' has blank Tier {i + 1} text. "
+                            f"Element '{elem.element_id}' has blank Tier {i + 1} reveal. "
                             f"Players will receive an empty card."
                         ),
                     ))
+
+            # Typed passive/active condition validation (M2 experimental)
+            if elem.passive_conditions:
+                for ci, cond in enumerate(elem.passive_conditions, start=1):
+                    c_loc = f"{loc} / passive_condition:{ci}"
+                    if not str(cond.field).strip():
+                        warnings.append(ValidationWarning(
+                            severity="warning",
+                            location=c_loc,
+                            message="Passive condition has empty field.",
+                        ))
+                    if cond.kind in {"numeric", "passive_skill"} and cond.op in {"is", "is_not"}:
+                        warnings.append(ValidationWarning(
+                            severity="warning",
+                            location=c_loc,
+                            message=f"Passive condition kind '{cond.kind}' should use numeric operators, not '{cond.op}'.",
+                        ))
+                    if cond.kind == "boolean" and cond.op not in {"is", "is_not"}:
+                        warnings.append(ValidationWarning(
+                            severity="warning",
+                            location=c_loc,
+                            message="Boolean passive condition should use 'is' or 'is_not'.",
+                        ))
+                    if cond.tier is not None and cond.tier not in {1, 2, 3}:
+                        warnings.append(ValidationWarning(
+                            severity="warning",
+                            location=c_loc,
+                            message="Passive condition tier should be 1, 2, or 3 when provided.",
+                        ))
+            if elem.active_conditions:
+                for ci, cond in enumerate(elem.active_conditions, start=1):
+                    c_loc = f"{loc} / active_condition:{ci}"
+                    if not str(cond.roll_field).strip():
+                        warnings.append(ValidationWarning(
+                            severity="warning",
+                            location=c_loc,
+                            message="Active condition has empty roll_field.",
+                        ))
+                    if cond.tier is not None and cond.tier not in {1, 2, 3}:
+                        warnings.append(ValidationWarning(
+                            severity="warning",
+                            location=c_loc,
+                            message="Active condition tier should be 1, 2, or 3 when provided.",
+                        ))
+            if elem.trigger_type == "PASSIVE" and elem.passive_conditions and (elem.domain_tags or elem.threshold_scores):
+                warnings.append(ValidationWarning(
+                    severity="warning",
+                    location=loc,
+                    message=(
+                        "PASSIVE element has both typed passive_conditions and legacy domain/threshold fields. "
+                        "Typed conditions take precedence in M2 previews."
+                    ),
+                ))
+            if elem.trigger_type == "ACTIVE" and elem.active_conditions and elem.trigger_conditions:
+                warnings.append(ValidationWarning(
+                    severity="warning",
+                    location=loc,
+                    message=(
+                        "ACTIVE element has both typed active_conditions and legacy trigger_conditions. "
+                        "Typed conditions are preferred; keep legacy values only as fallback."
+                    ),
+                ))
 
             # Count passive elements for beat-count check
             if elem.trigger_type == "PASSIVE":
