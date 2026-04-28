@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Player Voice Test</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #121212;
+    color: #f0f0f0;
+    padding: 20px;
+  }
+  .card {
+    max-width: 620px;
+    margin: 0 auto;
+    background: #1d1d1d;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  h1 { margin: 0 0 10px; font-size: 20px; }
+  .meta { color: #bbb; margin-bottom: 14px; font-size: 14px; }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  button {
+    border: 1px solid #666;
+    background: #2b2b2b;
+    color: #fff;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .status {
+    margin-top: 10px;
+    font-size: 14px;
+    color: #9dc7ff;
+    min-height: 20px;
+  }
+  .log {
+    margin-top: 12px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    background: #0e0e0e;
+    border: 1px solid #2b2b2b;
+    border-radius: 6px;
+    padding: 8px;
+    max-height: 180px;
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Player Voice Test</h1>
+    <div class="meta" id="meta">Session: -</div>
+    <div class="row">
+      <button id="enable-btn" onclick="enableMic()">Enable Mic</button>
+      <button id="start-btn" onclick="startMic()" disabled>Start Streaming</button>
+      <button id="stop-btn" onclick="stopMic()" disabled>Stop</button>
+    </div>
+    <div class="status" id="status">Connecting...</div>
+    <div class="log" id="log"></div>
+  </div>
+
+<script>
+const sessionId = window.location.pathname.split('/')[2];
+document.getElementById('meta').textContent = `Session: ${sessionId}`;
+
+let ws = null;
+let playerId = null;
+let micStream = null;
+let audioCtx = null;
+let micSource = null;
+let micNode = null;
+let micChunkBuffer = [];
+let micChunkStart = 0;
+let micCapturing = false;
+
+function log(msg) {
+  const box = document.getElementById('log');
+  box.textContent += `${new Date().toLocaleTimeString()}  ${msg}\n`;
+  box.scrollTop = box.scrollHeight;
+}
+
+function setStatus(text) {
+  document.getElementById('status').textContent = text;
+}
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/player/${sessionId}`);
+
+  ws.onopen = () => setStatus('Connected. Waiting for player id...');
+  ws.onmessage = (ev) => handleMessage(JSON.parse(ev.data));
+  ws.onclose = () => {
+    setStatus('Disconnected. Reconnecting...');
+    setTimeout(connect, 1500);
+  };
+}
+
+function handleMessage(msg) {
+  if (msg.type === 'connected') {
+    playerId = msg.player_id;
+    setStatus(`Connected as ${playerId}.`);
+    log(`connected player_id=${playerId}`);
+    return;
+  }
+  if (msg.type === 'audio_ack') {
+    log(`audio_ack ts_end=${msg.ts_end} accepted=${Boolean(msg.accepted)}`);
+    return;
+  }
+}
+
+async function enableMic() {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+      },
+    });
+    document.getElementById('enable-btn').disabled = true;
+    document.getElementById('start-btn').disabled = false;
+    setStatus('Mic ready.');
+    log('microphone permission granted');
+  } catch {
+    setStatus('Mic permission denied.');
+  }
+}
+
+function startMic() {
+  if (!micStream || micCapturing || !ws || ws.readyState !== WebSocket.OPEN) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+  micSource = audioCtx.createMediaStreamSource(micStream);
+  micNode = audioCtx.createScriptProcessor(4096, 1, 1);
+  micChunkBuffer = [];
+  micChunkStart = Date.now();
+  micNode.onaudioprocess = (e) => {
+    if (!micCapturing) return;
+    const ch0 = e.inputBuffer.getChannelData(0);
+    const pcm16 = new Int16Array(ch0.length);
+    for (let i = 0; i < ch0.length; i++) {
+      const s = Math.max(-1, Math.min(1, ch0[i]));
+      pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    micChunkBuffer.push(new Int16Array(pcm16));
+    const now = Date.now();
+    if (now - micChunkStart >= 1100) flushAudioChunk(now);
+  };
+  micSource.connect(micNode);
+  micNode.connect(audioCtx.destination);
+  micCapturing = true;
+  document.getElementById('start-btn').disabled = true;
+  document.getElementById('stop-btn').disabled = false;
+  setStatus('Streaming voice chunks...');
+  log('stream started');
+}
+
+function stopMic() {
+  if (!micCapturing) return;
+  micCapturing = false;
+  flushAudioChunk(Date.now());
+  try { micNode && micNode.disconnect(); } catch (_) {}
+  try { micSource && micSource.disconnect(); } catch (_) {}
+  try { audioCtx && audioCtx.close(); } catch (_) {}
+  micNode = null;
+  micSource = null;
+  audioCtx = null;
+  document.getElementById('start-btn').disabled = false;
+  document.getElementById('stop-btn').disabled = true;
+  setStatus('Mic stopped.');
+  log('stream stopped');
+}
+
+function flushAudioChunk(tsEnd) {
+  if (!micChunkBuffer.length || !ws || ws.readyState !== WebSocket.OPEN) {
+    micChunkBuffer = [];
+    micChunkStart = tsEnd;
+    return;
+  }
+  let total = 0;
+  for (const part of micChunkBuffer) total += part.length;
+  const merged = new Int16Array(total);
+  let off = 0;
+  for (const part of micChunkBuffer) {
+    merged.set(part, off);
+    off += part.length;
+  }
+  const u8 = new Uint8Array(merged.buffer);
+  let bin = '';
+  for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+  ws.send(JSON.stringify({
+    type: 'audio_chunk',
+    sample_rate: 16000,
+    ts_start: micChunkStart,
+    ts_end: tsEnd,
+    pcm16_b64: btoa(bin),
+  }));
+  micChunkBuffer = [];
+  micChunkStart = tsEnd;
+}
+
+connect();
+</script>
+</body>
+</html>

@@ -18,7 +18,7 @@
     min-height: 100vh;
     display: grid;
     grid-template-rows: auto 1fr;
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: 1fr 400px;
     grid-template-areas:
       "header header"
       "players log";
@@ -73,6 +73,58 @@
     border-bottom: 1px solid #2a2018;
     padding-bottom: 0.5rem;
   }
+
+  .tool-card {
+    background: #13110d;
+    border: 1px solid #2a2018;
+    border-radius: 3px;
+    padding: 0.8rem;
+    margin-bottom: 1rem;
+  }
+  .tool-card label {
+    display: block;
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    color: #6a5a40;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+  }
+  .tool-card select,
+  .tool-card input {
+    width: 100%;
+    background: #0d0b08;
+    border: 1px solid #3a2e1e;
+    color: #e8dcc8;
+    border-radius: 3px;
+    padding: 0.4rem 0.5rem;
+    margin-bottom: 0.55rem;
+    font-family: 'Cormorant Garamond', serif;
+  }
+  .tool-card button {
+    width: 100%;
+    background: #2f220f;
+    border: 1px solid #c9a55a;
+    color: #c9a55a;
+    border-radius: 3px;
+    padding: 0.45rem;
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+  .tool-hint {
+    color: #6a5e4a;
+    font-size: 0.72rem;
+    margin-top: 0.35rem;
+  }
+  .mic-row { display:flex; gap:0.4rem; margin-top:0.45rem; }
+  .mic-btn {
+    flex:1;
+    background:#2f220f;border:1px solid #c9a55a;color:#c9a55a;border-radius:3px;
+    padding:.38rem;font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+  }
+  .mic-btn[disabled] { opacity:.45; cursor:default; }
+  .mic-status { color:#7b6d56; font-size:.72rem; margin-top:.35rem; }
 
   #player-list {
     display: flex;
@@ -162,6 +214,20 @@
     padding-bottom: 0.5rem;
     flex-shrink: 0;
   }
+  .transcript-head { margin-top:1rem; }
+  .transcript-filter {
+    margin:.5rem 0 .6rem;
+    width:100%;
+    background:#0d0b08;
+    border:1px solid #3a2e1e;
+    color:#e8dcc8;
+    border-radius:3px;
+    padding:.35rem .45rem;
+    font-family:'Cormorant Garamond',serif;
+  }
+  #speech-entries { max-height:40%; overflow-y:auto; border-top:1px solid #1a1810; padding-top:.45rem; margin-top:.35rem; }
+  .speech-entry { font-size:.78rem; line-height:1.35; border-bottom:1px solid #1a1810; padding:.28rem 0; }
+  .speech-meta { color:#7a6b55; font-size:.68rem; }
 
   #log-entries {
     flex: 1;
@@ -201,6 +267,22 @@
 
 <section id="players-panel">
   <h2>Connected Players</h2>
+  <div class="tool-card">
+    <label for="stacked-holder">Stacked Cipher Holder</label>
+    <select id="stacked-holder"></select>
+    <label for="stacked-receiver">Stacked Cipher Receiver</label>
+    <select id="stacked-receiver"></select>
+    <label for="stacked-message">Hidden Message</label>
+    <input id="stacked-message" maxlength="80" value="The sigil beneath the altar is false.">
+    <button type="button" onclick="createStackedChallenge()">Send Stacked Cipher</button>
+    <p class="tool-hint">Assign one share to each player. Holder can one-time transfer via QR.</p>
+    <div class="mic-row">
+      <button type="button" class="mic-btn" id="dm-mic-enable" onclick="enableDmMic()">Enable DM Mic</button>
+      <button type="button" class="mic-btn" id="dm-mic-start" onclick="startDmMic()" disabled>Start</button>
+      <button type="button" class="mic-btn" id="dm-mic-stop" onclick="stopDmMic()" disabled>Stop</button>
+    </div>
+    <div class="mic-status" id="dm-mic-status">DM mic off.</div>
+  </div>
   <div id="player-list">
     <p class="empty-state">Waiting for players to scan the QR code…</p>
   </div>
@@ -209,11 +291,28 @@
 <section id="log-panel">
   <h2>Session Log</h2>
   <div id="log-entries"></div>
+  <h2 class="transcript-head">Transcript</h2>
+  <select id="speech-filter" class="transcript-filter" onchange="renderSpeechEntries()">
+    <option value="all">All speakers</option>
+    <option value="dm">DM only</option>
+    <option value="players">Players only</option>
+  </select>
+  <div id="speech-entries"></div>
 </section>
 
 <script>
 const sessionId = window.location.pathname.split('/')[2];
 let ws = null;
+let latestPlayers = [];
+let speechEntries = [];
+let speechById = new Map();
+let dmMicStream = null;
+let dmAudioCtx = null;
+let dmMicSource = null;
+let dmMicNode = null;
+let dmChunkBuffer = [];
+let dmChunkStart = 0;
+let dmMicCapturing = false;
 
 function connect() {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -236,7 +335,8 @@ function connect() {
 
 function handleMessage(msg) {
   if (msg.type === 'session_state' || msg.type === 'player_joined' ||
-      msg.type === 'player_left' || msg.type === 'player_updated') {
+      msg.type === 'player_left' || msg.type === 'player_updated' ||
+      msg.type === 'stacked_challenge_created' || msg.type === 'stacked_transfer_consumed') {
 
     if (msg.session_name) {
       document.getElementById('session-label').textContent =
@@ -244,10 +344,21 @@ function handleMessage(msg) {
     }
     if (msg.players !== undefined) renderPlayers(msg.players);
     if (msg.log) appendLog(msg.log);
+    if (msg.speech_log) absorbSpeech(msg.speech_log);
+  }
+  if (msg.type === 'speech_update' && Array.isArray(msg.entries)) {
+    absorbSpeech(msg.entries);
+  }
+  if (msg.type === 'audio_ack') {
+    const st = document.getElementById('dm-mic-status');
+    if (st && dmMicCapturing) st.textContent = 'DM mic live (streaming).';
   }
 }
 
 function renderPlayers(players) {
+  latestPlayers = players || [];
+  renderStackedSelectors();
+  updateSpeechFilterOptions();
   const list = document.getElementById('player-list');
   if (!players || players.length === 0) {
     list.innerHTML = '<p class="empty-state">Waiting for players to scan the QR code…</p>';
@@ -274,6 +385,76 @@ function renderPlayers(players) {
       </div>
     `;
   }).join('');
+}
+
+function renderStackedSelectors() {
+  const holderEl = document.getElementById('stacked-holder');
+  const receiverEl = document.getElementById('stacked-receiver');
+  const opts = latestPlayers
+    .filter(p => p.connected)
+    .map(p => {
+      const label = p.has_character ? p.display_name : `${p.player_id.substring(0, 8)} (joining)`;
+      return `<option value="${p.player_id}">${escHtml(label)}</option>`;
+    });
+  const html = opts.join('');
+  holderEl.innerHTML = html;
+  receiverEl.innerHTML = html;
+  if (receiverEl.options.length > 1 && receiverEl.value === holderEl.value) {
+    receiverEl.selectedIndex = 1;
+  }
+}
+
+function updateSpeechFilterOptions() {
+  const filterEl = document.getElementById('speech-filter');
+  if (!filterEl) return;
+  const current = filterEl.value || 'all';
+  const base = [
+    '<option value="all">All speakers</option>',
+    '<option value="dm">DM only</option>',
+    '<option value="players">Players only</option>',
+  ];
+  const playerOpts = (latestPlayers || []).map(p => {
+    const label = p.has_character ? p.display_name : `${p.player_id.substring(0, 8)} (joining)`;
+    return `<option value="player:${p.player_id}">${escHtml(label)}</option>`;
+  });
+  filterEl.innerHTML = base.concat(playerOpts).join('');
+  if (Array.from(filterEl.options).some(opt => opt.value === current)) {
+    filterEl.value = current;
+  } else {
+    filterEl.value = 'all';
+  }
+}
+
+async function createStackedChallenge() {
+  const holder = document.getElementById('stacked-holder').value;
+  const receiver = document.getElementById('stacked-receiver').value;
+  const message = document.getElementById('stacked-message').value.trim();
+  if (!holder || !receiver) {
+    alert('Need at least two connected players.');
+    return;
+  }
+  if (holder === receiver) {
+    alert('Holder and receiver must be different players.');
+    return;
+  }
+  if (!message) {
+    alert('Enter a hidden message.');
+    return;
+  }
+  const res = await fetch(`/api/session/${sessionId}/tools/stacked/create`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from_player_id: holder,
+      to_player_id: receiver,
+      message
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    alert(`Failed to send challenge (${res.status}): ${text}`);
+    return;
+  }
 }
 
 function appendLog(entries) {
@@ -303,6 +484,121 @@ function escHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function absorbSpeech(entries) {
+  let changed = false;
+  for (const e of entries) {
+    const id = Number(e.id || 0);
+    if (!id) continue;
+    speechById.set(id, e);
+    changed = true;
+  }
+  if (!changed) return;
+  speechEntries = Array.from(speechById.values()).sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
+  renderSpeechEntries();
+}
+
+function renderSpeechEntries() {
+  const host = document.getElementById('speech-entries');
+  const filter = document.getElementById('speech-filter').value;
+  let rows = speechEntries;
+  if (filter === 'dm') rows = rows.filter(x => x.source_type === 'dm');
+  if (filter === 'players') rows = rows.filter(x => x.source_type === 'player');
+  if (filter.startsWith('player:')) {
+    const pid = filter.slice('player:'.length);
+    rows = rows.filter(x => x.source_type === 'player' && x.source_id === pid);
+  }
+  host.innerHTML = rows.slice(-150).map(e => {
+    const d = new Date(Number(e.ts_start || e.created_at || 0));
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const ss = String(d.getSeconds()).padStart(2, '0');
+    const txt = e.clean_text || e.raw_text || '';
+    const conf = typeof e.confidence === 'number' ? ` · ${(e.confidence * 100).toFixed(0)}%` : '';
+    return `<div class="speech-entry"><div class="speech-meta">[${hh}:${mm}:${ss}] ${escHtml(e.display_name || 'Unknown')}${conf}</div><div>${escHtml(txt)}</div></div>`;
+  }).join('') || '<div class="empty-state" style="padding:.6rem 0">No transcript yet.</div>';
+  host.scrollTop = host.scrollHeight;
+}
+
+async function enableDmMic() {
+  try {
+    dmMicStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+    });
+    document.getElementById('dm-mic-status').textContent = 'DM mic ready.';
+    document.getElementById('dm-mic-enable').disabled = true;
+    document.getElementById('dm-mic-start').disabled = false;
+  } catch {
+    document.getElementById('dm-mic-status').textContent = 'DM mic permission denied.';
+  }
+}
+
+function startDmMic() {
+  if (!dmMicStream || dmMicCapturing || !ws || ws.readyState !== WebSocket.OPEN) return;
+  dmAudioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+  dmMicSource = dmAudioCtx.createMediaStreamSource(dmMicStream);
+  dmMicNode = dmAudioCtx.createScriptProcessor(4096, 1, 1);
+  dmChunkBuffer = [];
+  dmChunkStart = Date.now();
+  dmMicNode.onaudioprocess = (e) => {
+    if (!dmMicCapturing) return;
+    const ch0 = e.inputBuffer.getChannelData(0);
+    const pcm16 = new Int16Array(ch0.length);
+    for (let i = 0; i < ch0.length; i++) {
+      const s = Math.max(-1, Math.min(1, ch0[i]));
+      pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    dmChunkBuffer.push(new Int16Array(pcm16));
+    const now = Date.now();
+    if (now - dmChunkStart >= 1100) flushDmAudio(now);
+  };
+  dmMicSource.connect(dmMicNode);
+  dmMicNode.connect(dmAudioCtx.destination);
+  dmMicCapturing = true;
+  document.getElementById('dm-mic-status').textContent = 'DM mic live.';
+  document.getElementById('dm-mic-start').disabled = true;
+  document.getElementById('dm-mic-stop').disabled = false;
+}
+
+function stopDmMic() {
+  if (!dmMicCapturing) return;
+  dmMicCapturing = false;
+  flushDmAudio(Date.now());
+  try { dmMicNode && dmMicNode.disconnect(); } catch (_) {}
+  try { dmMicSource && dmMicSource.disconnect(); } catch (_) {}
+  try { dmAudioCtx && dmAudioCtx.close(); } catch (_) {}
+  dmMicNode = null;
+  dmMicSource = null;
+  dmAudioCtx = null;
+  document.getElementById('dm-mic-status').textContent = 'DM mic stopped.';
+  document.getElementById('dm-mic-start').disabled = false;
+  document.getElementById('dm-mic-stop').disabled = true;
+}
+
+function flushDmAudio(tsEnd) {
+  if (!dmChunkBuffer.length || !ws || ws.readyState !== WebSocket.OPEN) {
+    dmChunkBuffer = [];
+    dmChunkStart = tsEnd;
+    return;
+  }
+  let total = 0;
+  for (const p of dmChunkBuffer) total += p.length;
+  const merged = new Int16Array(total);
+  let off = 0;
+  for (const p of dmChunkBuffer) { merged.set(p, off); off += p.length; }
+  const u8 = new Uint8Array(merged.buffer);
+  let bin = '';
+  for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+  ws.send(JSON.stringify({
+    type: 'audio_chunk',
+    sample_rate: 16000,
+    ts_start: dmChunkStart,
+    ts_end: tsEnd,
+    pcm16_b64: btoa(bin),
+  }));
+  dmChunkBuffer = [];
+  dmChunkStart = tsEnd;
 }
 
 connect();
